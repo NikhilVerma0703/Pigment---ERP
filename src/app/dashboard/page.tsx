@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { format, parseISO } from "date-fns";
-import { Boxes, ClipboardList, Droplets, FlaskConical, Package, Palette, PaintBucket, Scale, Sparkles } from "lucide-react";
+import { ClipboardList, Droplets, FlaskConical, Package, Palette, PaintBucket, Sparkles } from "lucide-react";
 import { KgList, KpiCard, NameList } from "@/components/dashboard/KpiCard";
 import { PigmentDetailsSearch } from "@/components/dashboard/PigmentDetailsSearch";
 import { BatchSearch } from "@/components/dashboard/BatchSearch";
@@ -46,26 +46,20 @@ export default async function DashboardPage({
     <div className="space-y-8">
       <PageHeader title="Dashboard" description={todayLabel} />
 
-      {/* 1. Overall summary — all-time */}
+      {/* 1. Overall summary — all-time: three cards, one row from tablet width up */}
       <section>
         <SectionTitle>Overall Summary</SectionTitle>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <KpiCard icon={Palette} label="Total Pigments / Colors" value={overall.pigments} />
           <KpiCard icon={Package} label="Total Production Records" value={overall.productionRecords} />
           <KpiCard icon={FlaskConical} label="Total Formulas Created" value={overall.formulas} />
-          <KpiCard
-            icon={Scale}
-            label="Total Stock Remaining"
-            value={formatQty(overall.remainingKg)}
-            unit="kg"
-          />
         </div>
       </section>
 
-      {/* 2. Today's summary */}
+      {/* 2. Today's summary — four cards: two per row on tablets, one row on wide screens */}
       <section>
         <SectionTitle>Today&apos;s Summary</SectionTitle>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard
             compact
             icon={Sparkles}
@@ -86,9 +80,6 @@ export default async function DashboardPage({
             <KgList items={daily.pigments} empty="No pigment consumed today." />
           </KpiCard>
           <KpiCard compact icon={PaintBucket} label="Today's Formulas Created" value={daily.formulas} />
-          <KpiCard compact icon={Boxes} label="Today's Materials Consumption" value={formatQty(daily.materialKg)} unit="kg">
-            <KgList items={daily.materials} empty="No materials consumed today." />
-          </KpiCard>
         </div>
       </section>
 

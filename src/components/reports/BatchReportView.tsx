@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
-import { ArrowLeft, FileSpreadsheet, FileText, Loader2, Printer } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowLeft, FileSpreadsheet, Printer } from "lucide-react";
+import { DownloadPdfButton } from "@/components/ui/DownloadPdfButton";
 import { kgText, type BatchReport } from "@/lib/reports/batch";
 import { cn } from "@/lib/utils";
 
@@ -28,74 +28,15 @@ export function BatchReportView({
   /** Scroll to the report whenever a different batch is shown. */
   scrollIntoView?: boolean;
 }) {
-  const [pdfBusy, setPdfBusy] = useState(false);
   useEffect(() => {
     if (scrollIntoView) document.getElementById("batch-report")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [scrollIntoView, r.id]);
   const day = format(parseISO(r.date), "dd MMM yyyy");
-  const fileBase = `batch-report_${r.batchNumber.replace(/[^\w.-]+/g, "_")}_${r.date}`;
 
-  const exportPdf = async () => {
-    setPdfBusy(true);
-    try {
-      const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
-      const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
-      const brand: [number, number, number] = [15, 76, 92];
-      const head = { fillColor: brand, textColor: 255, fontStyle: "bold" as const };
-      const styles = { fontSize: 9, cellPadding: 5, lineColor: [209, 213, 219] as [number, number, number], lineWidth: 0.5 };
-      // jsPDF's built-in font has no "–" glyph in every viewer; a hyphen prints everywhere.
-      const t = (s: string | number) => String(s).replace(/–/g, "-");
-
-      doc.setFontSize(16);
-      doc.setTextColor(...brand);
-      doc.text(t(`Batch Details Report — ${r.batchNumber}`).replace("—", "-"), 40, 40);
-      doc.setFontSize(9);
-      doc.setTextColor(107, 114, 128);
-      doc.text(`Pigment ERP · generated ${format(new Date(), "dd MMM yyyy, HH:mm")}`, 40, 56);
-
-      autoTable(doc, {
-        startY: 70,
-        head: [["Batch Number", "Date", "LOC Number", "Production / Design Name", "Total Cycles Running"]],
-        body: [[r.batchNumber, day, r.locNumber, r.designName, String(r.totalCycles)].map(t)],
-        headStyles: head,
-        styles,
-        theme: "grid",
-      });
-
-      const y1 = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 22;
-      doc.setFontSize(12);
-      doc.setTextColor(17, 39, 50);
-      doc.text("Materials Consumption Details", 40, y1);
-      autoTable(doc, {
-        startY: y1 + 8,
-        head: [["S.No.", "Material Name", "Material Size", ...r.mixers, "Total Quantity"].map(t)],
-        body: r.materialRows.map((m) => [m.sno ?? "", m.material, m.size, ...m.perMixer.map(kgText), kgText(m.totalKg)].map(t)),
-        headStyles: head,
-        styles,
-        theme: "grid",
-        columnStyles: Object.fromEntries(
-          Array.from({ length: r.mixers.length + 1 }, (_, i) => [i + 3, { halign: "right" as const }]),
-        ),
-      });
-
-      const y2 = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 22;
-      doc.text("Pigment Details", 40, y2);
-      autoTable(doc, {
-        startY: y2 + 8,
-        head: [["Mixer", "Original Pigment Details", ...r.rangeColumns.map((c) => `Cycles ${c}`)].map(t)],
-        body: r.pigmentRows.map((p) => [p.mixer, p.original, ...p.ranges].map(t)),
-        headStyles: head,
-        styles,
-        theme: "grid",
-      });
-
-      doc.save(`${fileBase}.pdf`);
-    } catch (err) {
-      console.error(err);
-      toast.error("The PDF could not be created.");
-    } finally {
-      setPdfBusy(false);
-    }
+  // The PDF mirrors this view (lib/pdf/batch-report); loaded only when asked for.
+  const downloadPdf = async () => {
+    const { downloadBatchReportPdf } = await import("@/lib/pdf/batch-report");
+    downloadBatchReportPdf(r);
   };
 
   return (
@@ -110,9 +51,7 @@ export function BatchReportView({
           <a href={`/api/batch-report/${r.id}`} download className="btn-secondary">
             <FileSpreadsheet className="h-4 w-4 text-emerald-700" /> Export Excel
           </a>
-          <button type="button" onClick={exportPdf} disabled={pdfBusy} className="btn-secondary">
-            {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4 text-red-600" />} Export PDF
-          </button>
+          <DownloadPdfButton onDownload={downloadPdf} />
           {showPrint && (
             <button type="button" onClick={() => window.print()} className="btn-secondary">
               <Printer className="h-4 w-4" /> Print

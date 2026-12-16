@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { FlaskConical, Loader2, PackageOpen } from "lucide-react";
+import { DownloadPdfButton } from "@/components/ui/DownloadPdfButton";
 import { SuggestCombobox } from "@/components/ui/SuggestCombobox";
 import type { PigmentDetail } from "@/lib/dashboard/queries";
 import { formatQty } from "@/lib/formula/calc";
@@ -52,6 +53,16 @@ export function PigmentDetailsSearch({ names, detail }: { names: string[]; detai
           />
         </div>
         {pending && <Loader2 className="mb-3 h-5 w-5 animate-spin text-brand-500" aria-label="Loading" />}
+        {detail && !pending && (
+          <DownloadPdfButton
+            className="ml-auto"
+            onDownload={async () => {
+              // The PDF mirrors the result below (lib/pdf/pigment-detail); loaded only when asked for.
+              const { downloadPigmentDetailPdf } = await import("@/lib/pdf/pigment-detail");
+              downloadPigmentDetailPdf(detail);
+            }}
+          />
+        )}
       </div>
 
       {!selected ? (

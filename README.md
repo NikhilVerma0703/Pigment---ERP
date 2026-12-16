@@ -29,7 +29,8 @@ src/app/                    routes — one folder per sidebar section
   reports/                  page.tsx (three tabs)
   api/reports/download/     GET → report .xlsx for a type and period
 src/components/layout/      Sidebar, nav-items, PageHeader, ComingSoon
-src/components/ui/          SuggestCombobox — free-text input with suggestions
+src/components/ui/          SuggestCombobox — free-text input with suggestions;
+                            DownloadPdfButton
 src/components/search/      SearchFilters, DataTable, RecordDetail, SearchResults
 src/components/formula/     FormulaForm, RequirementTable
 src/components/stock/       StockEntryForm, StockOverview (palette + live table),
@@ -42,6 +43,7 @@ src/lib/production/         schema.ts (zod + cycle-range rules), queries.ts, con
 src/lib/stock/              consumption.ts (pure rules), queries.ts (page data), schema.ts
 src/lib/search/             filters.ts, queries.ts, export.ts (exceljs), types.ts
 src/lib/reports/            period.ts (periods, validation), queries.ts (summaries)
+src/lib/pdf/                document.ts (shared PDF layout), batch-report.ts, pigment-detail.ts
 prisma/                     schema.prisma + migrations/
 ```
 
@@ -100,11 +102,14 @@ prisma/                     schema.prisma + migrations/
 
 ## Dashboard (`src/lib/dashboard/queries.ts`)
 
-- Overall: pigments on the stock list, production records, formulas, and total remaining stock
-  (the same figure as Stocks and Consumption — both read `loadPigmentLedger`).
-- Today (server date): records, formulas and consumption by the date entered on the record;
-  "new" pigments are those first added to the stock list today, listed apart from existing
-  pigments that were restocked today.
+- Overall Summary (three cards, one row from tablet width up): pigments on the stock list,
+  production records, formulas. Remaining stock is shown on Stocks and Consumption.
+- Today's Summary (four cards: two per row on tablets, one row on wide screens), by the server
+  date and the date entered on the record: new / restocked pigments, production records, pigment
+  consumption, formulas. "New" pigments are those first added to the stock list today, listed apart
+  from existing pigments that were restocked today. Material consumption is shown on Stocks and
+  Consumption and in Reports.
+- Batch Details Report and Pigment Details Search each have "Download PDF" (see PDF reports).
 
 ## Low Stock Alerts (`src/lib/stock/alerts.ts`)
 
@@ -140,7 +145,23 @@ prisma/                     schema.prisma + migrations/
 - Dashboard: use "Search Batch Number" (every saved record; a repeated batch number is shown with
   its date and S.No.) or click a Batch Number in Recent Pigment Packing Details (`/dashboard?batch=<id>`).
   Searching: a Daily Production result opens `/searching/batch/<id>` (Back to Search, Print).
-- Exports: Excel `GET /api/batch-report/<id>`; PDF generated in the browser (jsPDF).
+- Exports: Excel `GET /api/batch-report/<id>`; "Download PDF" (see PDF reports).
+
+## PDF reports (`src/lib/pdf`)
+
+- Built in the browser with jsPDF + jspdf-autotable from the same data the screen renders
+  (`BatchReport`, `PigmentDetail`) and the same number formatting, so the PDF shows exactly what
+  is on screen. The module loads only when "Download PDF" is clicked (`DownloadPdfButton`).
+- `document.ts`: shared layout — brand strip, title and "generated" line, info tiles, the screen's
+  table styles (grey header, hairline grid), section headings, "Page n of N" footers.
+- `batch-report.ts`: A4 landscape — basic info tiles, Materials Consumption (per-mixer columns,
+  highlighted Total column, light "—" for empty cells), Pigment Details (per-cycle-range columns).
+  Tables with many mixers or ranges switch to smaller type; long tables continue on new pages
+  with their header repeated. File: `batch-report_<batch>_<date>.pdf`.
+- `pigment-detail.ts`: A4 portrait — the Total Current Stock card (red when short) beside the
+  latest formula's ingredients, or the "no formula" note. File: `pigment-details_<name>_<today>.pdf`.
+- Text: jsPDF's built-in font prints the Windows-1252 set only; `pdfText` swaps anything else for
+  the nearest printable character (e.g. "−" → "–", "₂" → "2") so a line never prints garbled.
 
 ## Recent entries tables
 

@@ -1,7 +1,7 @@
 import "server-only";
 import { format, startOfDay } from "date-fns";
 import { prisma } from "@/lib/prisma";
-import { round, toKg } from "@/lib/formula/calc";
+import { round } from "@/lib/formula/calc";
 import { sumBy } from "@/lib/stock/consumption";
 import { loadPigmentLedger } from "@/lib/stock/queries";
 import { nameKey } from "@/lib/utils";
@@ -17,7 +17,6 @@ export interface DashboardData {
     pigments: number;
     productionRecords: number;
     formulas: number;
-    remainingKg: number;
   };
   daily: {
     /** Pigments created on the stock list today. */
@@ -28,8 +27,6 @@ export interface DashboardData {
     pigmentKg: number;
     pigments: NamedKg[];
     formulas: number;
-    materialKg: number;
-    materials: NamedKg[];
   };
   /** Every pigment/colour and formula on the stock list, A–Z. */
   pigmentNames: string[];
@@ -96,17 +93,6 @@ export async function getDashboardData(pigment?: string): Promise<DashboardData>
     .map(([k, kg]) => ({ name: pigmentNames.get(k) ?? k, kg }))
     .sort((a, b) => b.kg - a.kg);
 
-  // Today's materials: consumption only.
-  const materialRows = ledger.records
-    .filter((r) => r.date.toISOString().slice(0, 10) === today)
-    .flatMap((r) => r.mixers.flatMap((m) => m.materials))
-    .map((x) => ({ key: x.nameKey, name: x.name, kg: kg6(toKg(num(x.quantity), x.unit)) }));
-  const materialNames = new Map<string, string>();
-  for (const x of materialRows) if (!materialNames.has(x.key)) materialNames.set(x.key, x.name);
-  const materials = [...sumBy(materialRows, (x) => x.key, (x) => x.kg)]
-    .map(([k, kg]) => ({ name: materialNames.get(k) ?? k, kg }))
-    .sort((a, b) => b.kg - a.kg);
-
   const restocked = new Map<string, string>();
   for (const e of entriesToday) restocked.set(nameKey(e.pigment.name), e.pigment.name);
 
@@ -116,7 +102,6 @@ export async function getDashboardData(pigment?: string): Promise<DashboardData>
       pigments: ledger.stocks.length,
       productionRecords: ledger.records.length,
       formulas: formulasAll,
-      remainingKg: kg6(ledger.stockRows.reduce((s, r) => s + r.remainingKg, 0)),
     },
     daily: {
       newPigments: newStocks.map((s) => s.name),
@@ -125,8 +110,6 @@ export async function getDashboardData(pigment?: string): Promise<DashboardData>
       pigmentKg: kg6(pigments.reduce((s, p) => s + p.kg, 0)),
       pigments,
       formulas: formulasToday,
-      materialKg: kg6(materials.reduce((s, m) => s + m.kg, 0)),
-      materials,
     },
     batchOptions: batchOptions(batches),
     pigmentNames: ledger.stocks.map((s) => s.name).sort((a, b) => a.localeCompare(b)),
