@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FormulaForm } from "@/components/formula/FormulaForm";
-import { LatestFormulasTable } from "@/components/formula/LatestFormulasTable";
+import { FormulaEntries } from "@/components/formula/FormulaEntries";
 import { getFormulaForEdit } from "@/lib/formula/edit";
-import { getLatestFormulas, getMaterialSuggestions, getNextSerialNo } from "@/lib/formula/queries";
+import { formulaCreationHref, parseFormulaCreationView } from "@/lib/formula/entries-url";
+import { getFormulaEntries, getMaterialSuggestions, getNextSerialNo } from "@/lib/formula/queries";
 
 export const metadata: Metadata = { title: "Formula Creation" };
 
-// Suggestions, the next S.No. and the latest formulas change with every save;
+// Suggestions, the next S.No. and the formula entries change with every save;
 // the form refreshes the page after a save, so the table updates at once.
 export const dynamic = "force-dynamic";
 
@@ -16,30 +17,34 @@ export default async function FormulaCreationPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const edit = (await searchParams).edit;
-  const editId = typeof edit === "string" ? edit : undefined;
-  const [suggestions, nextSerialNo, latest, editing] = await Promise.all([
+  const view = parseFormulaCreationView(await searchParams);
+  const [suggestions, nextSerialNo, entries, editing] = await Promise.all([
     getMaterialSuggestions(),
     getNextSerialNo(),
-    getLatestFormulas(10),
-    editId ? getFormulaForEdit(editId) : Promise.resolve(null),
+    getFormulaEntries({ page: view.page, formula: view.formula }),
+    view.edit ? getFormulaForEdit(view.edit) : Promise.resolve(null),
   ]);
+  // Every saved formula name, once each (the material suggestions list them first).
+  const formulaNames = suggestions.filter((s) => s.kind === "formula");
 
   return (
     <>
       <PageHeader title="Formula Creation" />
-      {editId && !editing && (
+      {view.edit && !editing && (
         <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           That formula no longer exists, so a new formula is shown instead.
         </p>
       )}
       {/* Keyed by the record being edited, so opening another one restarts the form with its values. */}
-      <FormulaForm key={editing?.id ?? "new"} suggestions={suggestions} nextSerialNo={nextSerialNo} editing={editing ?? undefined} />
+      <FormulaForm
+        key={editing?.id ?? "new"}
+        suggestions={suggestions}
+        nextSerialNo={nextSerialNo}
+        editing={editing ?? undefined}
+        returnHref={formulaCreationHref({ page: entries.page, formula: entries.formula })}
+      />
 
-      <section className="card mt-8 p-5">
-        <h2 className="mb-3 text-base font-semibold text-pacific-dark">Latest 10 Formula Entries</h2>
-        <LatestFormulasTable rows={latest} editingId={editing?.id} />
-      </section>
+      <FormulaEntries data={entries} formulaNames={formulaNames} editingId={editing?.id} />
     </>
   );
 }

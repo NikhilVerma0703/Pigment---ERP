@@ -57,7 +57,6 @@ model Material {
 // ---------------------------------------------------------------------------
 model Formula {
   id          String      @id @default(cuid())
-  date        DateTime    @db.Date
   serialNo    Int         @unique @map("serial_no")
   formulaType FormulaType @map("formula_type")
   name        String
@@ -79,7 +78,8 @@ model Formula {
   usedAsItemIn       FormulaItem[]       @relation("ComponentFormula")
   productionPigments ProductionPigment[]
 
-  @@index([date])
+  // Formulas have no entered date: lists, "today" and periods use when they were saved.
+  @@index([createdAt])
   @@index([nameKey])
   @@map("formulas")
 }

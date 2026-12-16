@@ -19,8 +19,12 @@ body { overflow-x: clip; }
 
 /* An absolutely positioned child (e.g. a table header's sr-only label) is
  * placed against its nearest positioned ancestor. Without this, the ones inside
- * a scrolling table escaped the scroll box and widened the whole page. */
-.overflow-x-auto, .overflow-auto { position: relative; -webkit-overflow-scrolling: touch; }
+ * a scrolling table escaped the scroll box and widened the whole page.
+ * Not for an element that is itself fixed, absolute or sticky (the suggestion
+ * lists): `relative` would override that and drop the list into the page. */
+.overflow-x-auto, .overflow-auto { -webkit-overflow-scrolling: touch; }
+.overflow-x-auto:not(.fixed, .absolute, .sticky),
+.overflow-auto:not(.fixed, .absolute, .sticky) { position: relative; }
 
 /* Wide tables: scroll smoothly with a finger and keep cells on one line where
  * the column asks for it, rather than squeezing text letter by letter. */

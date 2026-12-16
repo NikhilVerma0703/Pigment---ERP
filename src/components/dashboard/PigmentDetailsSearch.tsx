@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { format, parseISO } from "date-fns";
 import { FlaskConical, Loader2, PackageOpen } from "lucide-react";
 import { DownloadPdfButton } from "@/components/ui/DownloadPdfButton";
 import { SuggestCombobox } from "@/components/ui/SuggestCombobox";
@@ -105,7 +104,7 @@ export function PigmentDetailsSearch({ names, detail }: { names: string[]; detai
                     <FlaskConical className="h-4 w-4 text-brand-500" aria-hidden /> Latest formula: {detail.name}
                   </h3>
                   <span className="text-xs text-gray-500">
-                    S.No. {detail.formula.serialNo} · {format(parseISO(detail.formula.date), "dd MMM yyyy")} · produced{" "}
+                    S.No. {detail.formula.serialNo} · produced{" "}
                     {kg(detail.formula.producedKg)}
                     {detail.formula.timesCreated > 1 && ` · latest of ${detail.formula.timesCreated} times created`}
                   </span>

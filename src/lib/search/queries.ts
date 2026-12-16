@@ -3,6 +3,7 @@ import type { FormulaType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { round, toKg } from "@/lib/formula/calc";
 import { formulaTypeLabel } from "@/lib/formula/constants";
+import { savedBetween, savedDay } from "@/lib/formula/saved";
 import { mixerLabel, mixerOrder, parseMixerFilter } from "@/lib/production/constants";
 import { cycleSpans, formulaAddition, productionPigmentUsage } from "@/lib/stock/consumption";
 
@@ -46,7 +47,6 @@ const inDates = (date: string, f: Filters) => (!f.from || date >= f.from) && (!f
 const formulaSelect = {
   id: true,
   serialNo: true,
-  date: true,
   name: true,
   formulaType: true,
   mixingHours: true,
@@ -64,7 +64,6 @@ function toFormulaDetail(f: Prisma.FormulaGetPayload<{ select: typeof formulaSel
   return {
     id: f.id,
     serialNo: f.serialNo,
-    date: ymd(f.date),
     name: f.name,
     typeLabel: formulaTypeLabel(f.formulaType),
     mixingHours: f.mixingHours,
@@ -85,16 +84,19 @@ function toFormulaDetail(f: Prisma.FormulaGetPayload<{ select: typeof formulaSel
 
 const FORMULA_TYPES: FormulaType[] = ["LIQUID_VEIN", "DRY_VEIN_PIGMENT", "OTHERS"];
 
+/** Formulas matching the filters, newest saved first. `from`/`to` (used by
+ *  Reports → Downloads) select by the day a formula was saved. */
 export async function searchFormulas(f: Filters): Promise<FormulaDetail[]> {
+  const saved = savedBetween(f.from, f.to);
   const rows = await prisma.formula.findMany({
     where: {
       ...(f.name ? { name: like(f.name) } : {}),
       ...(f.type && FORMULA_TYPES.includes(f.type as FormulaType) ? { formulaType: f.type as FormulaType } : {}),
       ...(f.material ? { items: { some: { name: like(f.material) } } } : {}),
-      ...(dateRange(f) ? { date: dateRange(f) } : {}),
+      ...(saved ? { createdAt: saved } : {}),
     },
     select: formulaSelect,
-    orderBy: [{ date: "desc" }, { serialNo: "desc" }],
+    orderBy: [{ createdAt: "desc" }, { serialNo: "desc" }],
   });
   return rows.map(toFormulaDetail);
 }
@@ -259,7 +261,6 @@ export async function searchPigments(f: Filters): Promise<{ rows: PigmentTxn[]; 
         serialNo: true,
         name: true,
         nameKey: true,
-        date: true,
         createdAt: true,
         totalQuantityRequiredKg: true,
       },
@@ -294,7 +295,7 @@ export async function searchPigments(f: Filters): Promise<{ rows: PigmentTxn[]; 
     }
   }
   for (const fm of formulas) {
-    const add = formulaAddition({ id: fm.id, serialNo: fm.serialNo, name: fm.name, date: ymd(fm.date), producedKg: num(fm.totalQuantityRequiredKg) });
+    const add = formulaAddition({ id: fm.id, serialNo: fm.serialNo, name: fm.name, date: savedDay(fm.createdAt), producedKg: num(fm.totalQuantityRequiredKg) });
     if (!stockByKey.has(add.nameKey)) continue;
     raw.push({
       ...blank,

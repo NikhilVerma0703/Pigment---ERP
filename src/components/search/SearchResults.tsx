@@ -24,7 +24,6 @@ function useDetail() {
 export interface FormulaResultRow {
   id: string;
   serialNo: number;
-  date: string;
   name: string;
   typeLabel: string;
   mixing: string;
@@ -39,7 +38,6 @@ export function FormulaResults({ rows }: { rows: FormulaResultRow[] }) {
   const { open, modal } = useDetail();
   const columns: Column<FormulaResultRow>[] = [
     { key: "serialNo", header: "S.No.", render: (r) => r.serialNo, sort: (r) => r.serialNo },
-    { key: "date", header: "Date", render: (r) => day(r.date), sort: (r) => r.date, className: "whitespace-nowrap" },
     { key: "name", header: "Formula Name", render: (r) => <span className="font-semibold text-brand-800">{r.name}</span>, sort: (r) => r.name.toLowerCase() },
     { key: "type", header: "Formula Type", render: (r) => r.typeLabel, sort: (r) => r.typeLabel },
     { key: "ingredients", header: "Materials / Colors Used", render: (r) => <span className="text-gray-700">{r.ingredients}</span>, className: "min-w-[260px]" },

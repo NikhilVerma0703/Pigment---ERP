@@ -103,7 +103,7 @@ export async function saveProduction(raw: unknown, editId?: string): Promise<Sav
       const formulas = await tx.formula.findMany({
         where: { nameKey: { in: [...pigmentKeys] } },
         select: { id: true, nameKey: true },
-        orderBy: [{ date: "asc" }, { createdAt: "asc" }], // later entries win below: the latest formula
+        orderBy: { createdAt: "asc" }, // later entries win below: the latest saved formula
       });
       const formulaByKey = new Map(formulas.map((f) => [f.nameKey, f.id]));
       const withFormula = <T extends { nameKey: string }>(row: T) => ({

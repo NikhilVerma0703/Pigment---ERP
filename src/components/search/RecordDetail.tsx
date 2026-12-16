@@ -93,7 +93,6 @@ function FormulaView({ f }: { f: FormulaDetail }) {
     <div className="space-y-6">
       <Facts
         items={[
-          ["Date", day(f.date)],
           ["S.No.", f.serialNo],
           ["Formula Type", f.typeLabel],
           ["Mixing Time", `${f.mixingHours} h ${f.mixingMinutes} min`],

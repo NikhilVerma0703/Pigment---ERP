@@ -63,7 +63,7 @@ export interface FormulaAddition {
   serialNo: number;
   nameKey: string;
   name: string;
-  /** yyyy-mm-dd */
+  /** yyyy-mm-dd: the day the formula was saved (formulas have no entered date). */
   date: string;
   kg: number;
 }

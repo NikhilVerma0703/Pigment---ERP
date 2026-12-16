@@ -1,5 +1,5 @@
 import "server-only";
-import { format, startOfDay } from "date-fns";
+import { addDays, format, startOfDay } from "date-fns";
 import { prisma } from "@/lib/prisma";
 import { round } from "@/lib/formula/calc";
 import { sumBy } from "@/lib/stock/consumption";
@@ -44,7 +44,6 @@ export interface PigmentDetail {
   formula: {
     id: string;
     serialNo: number;
-    date: string;
     producedKg: number;
     /** How many times a formula of this name has been saved. */
     timesCreated: number;
@@ -58,9 +57,10 @@ const num = (d: { toString(): string }) => Number(d.toString());
 /**
  * Dashboard figures, all read from the saved records.
  *
- * "Today" is the server's calendar date. Production records, formulas and
- * consumption are counted by the date entered on the record (the production
- * date), which is how Stocks and Searching date them too. New pigments are
+ * "Today" is the server's calendar date. Production records and consumption
+ * are counted by the date entered on the record (the production date), which
+ * is how Stocks and Searching date them too. Formulas have no entered date, so
+ * today's formulas are those saved today. New pigments are
  * those first put on the stock list today; pigments already on the list that
  * got more stock today are listed separately.
  */
@@ -72,7 +72,7 @@ export async function getDashboardData(pigment?: string): Promise<DashboardData>
   const [ledger, formulasAll, formulasToday, productionToday, newStocks, entriesToday, batches] = await Promise.all([
     loadPigmentLedger(),
     prisma.formula.count(),
-    prisma.formula.count({ where: { date: todayDate } }),
+    prisma.formula.count({ where: { createdAt: { gte: startOfDay(now), lt: addDays(startOfDay(now), 1) } } }),
     prisma.productionRecord.count({ where: { date: todayDate } }),
     prisma.pigmentStock.findMany({ where: { createdAt: { gte: startOfDay(now) } }, select: { name: true }, orderBy: { name: "asc" } }),
     prisma.pigmentStockEntry.findMany({
@@ -135,12 +135,11 @@ async function getPigmentDetail(
   const [latest, timesCreated] = await Promise.all([
     prisma.formula.findFirst({
       where: { nameKey: key },
-      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      orderBy: { createdAt: "desc" },
       select: {
         id: true,
         serialNo: true,
         name: true,
-        date: true,
         totalQuantityRequiredKg: true,
         items: { orderBy: { lineNo: "asc" }, select: { lineNo: true, name: true, unit: true, quantity: true } },
       },
@@ -158,7 +157,6 @@ async function getPigmentDetail(
       ? {
           id: latest.id,
           serialNo: latest.serialNo,
-          date: latest.date.toISOString().slice(0, 10),
           producedKg: num(latest.totalQuantityRequiredKg),
           timesCreated,
           items: latest.items.map((it) => ({ lineNo: it.lineNo, name: it.name, unit: it.unit, quantity: num(it.quantity) })),

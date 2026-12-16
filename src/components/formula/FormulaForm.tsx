@@ -4,7 +4,6 @@ import { useMemo, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Controller, useFieldArray, useForm, useWatch, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { format } from "date-fns";
 import { Loader2, Plus, RotateCcw, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { saveFormula } from "@/app/formula-creation/actions";
@@ -19,9 +18,8 @@ import { nameKey } from "@/lib/utils";
 
 const emptyItem = (): FormulaInput["items"][number] => ({ name: "", unit: "KG", quantity: "" });
 
-function defaults(serialNo: number, date = format(new Date(), "yyyy-MM-dd")): FormulaInput {
+function defaults(serialNo: number): FormulaInput {
   return {
-    date,
     serialNo: String(serialNo),
     // "" until the operator picks one; the rest of the form opens then.
     formulaType: "" as FormulaInput["formulaType"],
@@ -43,9 +41,13 @@ export function FormulaForm({
   suggestions,
   nextSerialNo,
   editing,
+  returnHref = "/formula-creation",
 }: {
   suggestions: Suggestion[];
   nextSerialNo: number;
+  /** Where Cancel edit and a finished update return to: the page with the
+   *  entries table as it was (its page and Formula Name filter). */
+  returnHref?: string;
   /** A saved formula opened with Edit: the form starts with its values and
    *  saving updates that record. */
   editing?: { id: string; serialNo: number; name: string; values: FormulaInput };
@@ -59,7 +61,6 @@ export function FormulaForm({
     handleSubmit,
     reset,
     setError,
-    getValues,
     formState: { errors },
   } = useForm<FormulaInput>({
     resolver: zodResolver(formulaInputSchema),
@@ -89,12 +90,15 @@ export function FormulaForm({
       }
       if (editing) {
         toast.success(`Formula "${result.name}" updated (S.No. ${result.serialNo})`);
-        router.replace("/formula-creation", { scroll: false });
+        router.replace(returnHref, { scroll: false });
         router.refresh();
         return;
       }
       toast.success(`Formula "${result.name}" saved (S.No. ${result.serialNo})`);
-      reset(defaults(result.serialNo + 1, getValues("date")));
+      reset(defaults(result.serialNo + 1));
+      // The entries table returns to its first page, unfiltered, where the new
+      // formula is the top row.
+      router.replace("/formula-creation", { scroll: false });
       router.refresh();
     });
 
@@ -108,17 +112,12 @@ export function FormulaForm({
       className="space-y-6"
       noValidate
     >
-      {editing && <EditBanner label={`formula ${editing.name} (S.No. ${editing.serialNo})`} cancelHref="/formula-creation" />}
+      {editing && <EditBanner label={`formula ${editing.name} (S.No. ${editing.serialNo})`} cancelHref={returnHref} />}
 
       {/* 1. Basic fields */}
       <section className="card p-5">
         <h2 className="mb-4 text-base font-semibold text-pacific-dark">Basic Fields</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <label htmlFor="date" className="field-label">Date</label>
-            <input id="date" type="date" className="field-input" aria-invalid={!!errors.date || undefined} {...register("date")} />
-            {errors.date && <p className="field-error">{errors.date.message}</p>}
-          </div>
+        <div className="grid gap-4 sm:max-w-2xl sm:grid-cols-2">
           <div>
             <label htmlFor="serialNo" className="field-label">S.No.</label>
             <input
@@ -324,7 +323,7 @@ export function FormulaForm({
               type="button"
               className="btn-secondary"
               disabled={saving}
-              onClick={() => reset(editing ? editing.values : defaults(nextSerialNo, getValues("date")))}
+              onClick={() => reset(editing ? editing.values : defaults(nextSerialNo))}
             >
               <RotateCcw className="h-4 w-4" /> {editing ? "Discard changes" : "Clear"}
             </button>

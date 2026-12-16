@@ -3,7 +3,7 @@
 // Current Stock card on the left and the latest formula's ingredients on the
 // right. A4 portrait.
 
-import { format, parseISO } from "date-fns";
+import { format } from "date-fns";
 import type { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { PigmentDetail } from "@/lib/dashboard/queries";
@@ -140,7 +140,6 @@ function formulaPanel(doc: jsPDF, d: PigmentDetail, top: number, cardHeight: num
 
   const meta = [
     `S.No. ${f.serialNo}`,
-    format(parseISO(f.date), "dd MMM yyyy"),
     `produced ${kg(f.producedKg)}`,
     ...(f.timesCreated > 1 ? [`latest of ${f.timesCreated} times created`] : []),
   ].join(" · ");

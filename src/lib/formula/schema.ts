@@ -17,10 +17,8 @@ export const formulaItemSchema = z.object({
   quantity: decimal3("Quantity"),
 });
 
+// No Date field: a formula is dated by when it is saved (createdAt).
 export const formulaInputSchema = z.object({
-  date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date is required"),
   serialNo: z
     .string()
     .trim()

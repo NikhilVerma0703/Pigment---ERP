@@ -39,7 +39,6 @@ function fieldsFor(tab: SearchTab, s: SearchSuggestions): FilterField[] {
         { key: "name", label: "Formula Name", type: "suggest", suggestions: s.formulaNames, placeholder: "e.g. SW (partial match)" },
         { key: "type", label: "Formula Type", type: "select", options: FORMULA_TYPE_OPTIONS.map((o) => ({ value: o.value, label: o.label })) },
         { key: "material", label: "Material/Color Used", type: "suggest", suggestions: s.formulaMaterials },
-        DATES,
       ];
     case "production":
       return [
@@ -75,7 +74,6 @@ async function results(tab: SearchTab, filters: Record<string, string>) {
       const rows = (await searchFormulas(filters)).map((f) => ({
         id: f.id,
         serialNo: f.serialNo,
-        date: f.date,
         name: f.name,
         typeLabel: f.typeLabel,
         mixing: `${f.mixingHours} h ${f.mixingMinutes} min`,

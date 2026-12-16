@@ -26,18 +26,26 @@ export function ReviewButton({ onClick, label }: { onClick: () => void; label: s
 /**
  * The Action cell: Edit reopens the page's form with this record (?edit=id);
  * Delete asks for confirmation, then deletes and refreshes the page.
+ * `query` (e.g. "page=2&formula=SW") is kept on both, so a paged or filtered
+ * table stays where it was.
  */
 export function EditDeleteButtons({
   id,
   label,
   basePath,
   remove,
+  query = "",
 }: {
   id: string;
   label: string;
   basePath: string;
   remove: (id: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  query?: string;
 }) {
+  const href = (extra?: string) => {
+    const q = [extra, query].filter(Boolean).join("&");
+    return q ? `${basePath}?${q}` : basePath;
+  };
   const router = useRouter();
   const params = useSearchParams();
   const [deleting, startDeleting] = useTransition();
@@ -52,7 +60,7 @@ export function EditDeleteButtons({
       }
       toast.success(`${label} deleted`);
       // Deleting the record that is open in the form closes the edit.
-      if (params.get("edit") === id) router.replace(basePath, { scroll: false });
+      if (params.get("edit") === id) router.replace(href(), { scroll: false });
       router.refresh();
     });
   };
@@ -60,7 +68,7 @@ export function EditDeleteButtons({
   return (
     <div className="flex items-center justify-end gap-1">
       <Link
-        href={`${basePath}?edit=${id}`}
+        href={href(`edit=${encodeURIComponent(id)}`)}
         className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-100"
         aria-label={`Edit ${label}`}
         title="Edit"

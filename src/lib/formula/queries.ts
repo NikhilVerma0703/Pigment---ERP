@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { formatQty } from "@/lib/formula/calc";
 import { formulaTypeLabel } from "@/lib/formula/constants";
 import type { Suggestion } from "@/lib/suggestions";
+import { nameKey } from "@/lib/utils";
 
 /** Every saved formula, A–Z, as suggestions. */
 export async function getFormulaSuggestions(): Promise<Suggestion[]> {
@@ -33,10 +34,12 @@ export async function getNextSerialNo(): Promise<number> {
   return (_max.serialNo ?? 0) + 1;
 }
 
-export interface LatestFormula {
+/** Formula entries shown per page on Formula Creation. */
+export const FORMULA_PAGE_SIZE = 25;
+
+export interface FormulaEntry {
   id: string;
   serialNo: number;
-  date: string;
   name: string;
   typeLabel: string;
   /** "TiO2 23 kg, Yellow 22 kg" — quantities as entered. */
@@ -47,15 +50,40 @@ export interface LatestFormula {
   mixing: string;
 }
 
-/** The latest saved formulas: by formula date, then by when they were saved, newest first. */
-export async function getLatestFormulas(limit = 10): Promise<LatestFormula[]> {
+export interface FormulaEntriesPage {
+  rows: FormulaEntry[];
+  /** Entries matching the filter (all formulas when there is none). */
+  total: number;
+  /** 1-based; a page past the end shows the last page. */
+  page: number;
+  pageCount: number;
+  pageSize: number;
+  /** The Formula Name filter as applied ("" for none). */
+  formula: string;
+}
+
+/**
+ * Every saved formula, newest saved first, one page at a time. With
+ * `formula`, only the entries saved under that name (matched like every
+ * other name: case and extra spaces ignored), so a formula created several
+ * times shows each time.
+ */
+export async function getFormulaEntries({ page = 1, formula = "" }: { page?: number; formula?: string } = {}): Promise<FormulaEntriesPage> {
+  const key = nameKey(formula);
+  const where = key ? { nameKey: key } : {};
+  const total = await prisma.formula.count({ where });
+  const pageCount = Math.max(1, Math.ceil(total / FORMULA_PAGE_SIZE));
+  const current = Math.min(Math.max(1, Math.floor(page) || 1), pageCount);
+
   const rows = await prisma.formula.findMany({
-    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-    take: limit,
+    where,
+    // id last, so entries saved in the same instant never swap between pages.
+    orderBy: [{ createdAt: "desc" }, { serialNo: "desc" }, { id: "asc" }],
+    skip: (current - 1) * FORMULA_PAGE_SIZE,
+    take: FORMULA_PAGE_SIZE,
     select: {
       id: true,
       serialNo: true,
-      date: true,
       name: true,
       formulaType: true,
       mixingHours: true,
@@ -67,16 +95,22 @@ export async function getLatestFormulas(limit = 10): Promise<LatestFormula[]> {
     },
   });
   const num = (d: { toString(): string }) => Number(d.toString());
-  return rows.map((f) => ({
-    id: f.id,
-    serialNo: f.serialNo,
-    date: f.date.toISOString().slice(0, 10),
-    name: f.name,
-    typeLabel: formulaTypeLabel(f.formulaType),
-    ingredients: f.items.map((i) => `${i.name} ${formatQty(num(i.quantity))} ${i.unit === "GM" ? "gm" : "kg"}`).join(", "),
-    totalUsedKg: num(f.totalQuantityUsedKg),
-    requiredKg: num(f.totalQuantityRequiredKg),
-    rate: num(f.consumptionRate),
-    mixing: `${f.mixingHours} h ${f.mixingMinutes} min`,
-  }));
+  return {
+    rows: rows.map((f) => ({
+      id: f.id,
+      serialNo: f.serialNo,
+      name: f.name,
+      typeLabel: formulaTypeLabel(f.formulaType),
+      ingredients: f.items.map((i) => `${i.name} ${formatQty(num(i.quantity))} ${i.unit === "GM" ? "gm" : "kg"}`).join(", "),
+      totalUsedKg: num(f.totalQuantityUsedKg),
+      requiredKg: num(f.totalQuantityRequiredKg),
+      rate: num(f.consumptionRate),
+      mixing: `${f.mixingHours} h ${f.mixingMinutes} min`,
+    })),
+    total,
+    page: current,
+    pageCount,
+    pageSize: FORMULA_PAGE_SIZE,
+    formula: key ? formula.trim().replace(/\s+/g, " ") : "",
+  };
 }

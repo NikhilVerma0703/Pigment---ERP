@@ -32,13 +32,14 @@ src/components/layout/      Sidebar, nav-items, PageHeader, ComingSoon
 src/components/ui/          SuggestCombobox — free-text input with suggestions;
                             DownloadPdfButton
 src/components/search/      SearchFilters, DataTable, RecordDetail, SearchResults
-src/components/formula/     FormulaForm, RequirementTable
+src/components/formula/     FormulaForm, RequirementTable, FormulaEntries (paged table + filter)
 src/components/stock/       StockEntryForm, StockOverview (palette + live table),
                             MaterialsConsumption, ConsumptionCharts (Recharts)
 src/components/production/  ProductionForm, MixerSection (pigments, cycle changes,
                             materials), PigmentTable
 src/lib/formula/            calc.ts (Requirement Table maths), schema.ts (zod),
-                            queries.ts (suggestions, next S.No.), constants.ts
+                            queries.ts (suggestions, next S.No., entries pages), constants.ts,
+                            entries-url.ts (?edit/?page/?formula), saved.ts (save-day helpers)
 src/lib/production/         schema.ts (zod + cycle-range rules), queries.ts, constants.ts
 src/lib/stock/              consumption.ts (pure rules), queries.ts (page data), schema.ts
 src/lib/search/             filters.ts, queries.ts, export.ts (exceljs), types.ts
@@ -48,6 +49,12 @@ prisma/                     schema.prisma + migrations/
 ```
 
 ## Formula Creation — calculation rules (`src/lib/formula/calc.ts`)
+
+- Basic Fields: S.No. and Formula Type. Formulas have no Date field (removed, with the dates of
+  existing formulas, in migration `20261216090000_formula_remove_date`). Wherever a formula needs
+  a day — Dashboard "today", report periods, the stock history — it is the day it was saved
+  (`created_at`, server calendar); see `src/lib/formula/saved.ts`. "Latest formula" of a name =
+  the most recently saved one.
 
 - Total Quantity Used (kg) = Σ kg quantities + Σ gm quantities ÷ 1000 (kept to 6 dp, shown to 3).
 - Consumption Rate = Total Quantity Required ÷ Total Quantity Used, rounded to 3 dp.
@@ -91,6 +98,7 @@ prisma/                     schema.prisma + migrations/
 
 - Four tabs (`/searching?tab=formulas|production|pigments|materials`); filters live in the URL,
   so a search can be reloaded or shared. Text filters are partial, case-insensitive matches.
+  Formula Search has no date filter (formulas have no date).
 - Every result opens the complete saved record (formula or production) in a detail view.
 - "Download Excel" (`/api/search/export`) runs the same search with the applied filters and
   writes a detailed workbook: a summary sheet, line-level sheets and a Filters sheet.
@@ -106,7 +114,7 @@ prisma/                     schema.prisma + migrations/
   production records, formulas. Remaining stock is shown on Stocks and Consumption.
 - Today's Summary (four cards: two per row on tablets, one row on wide screens), by the server
   date and the date entered on the record: new / restocked pigments, production records, pigment
-  consumption, formulas. "New" pigments are those first added to the stock list today, listed apart
+  consumption; formulas by the day they were saved. "New" pigments are those first added to the stock list today, listed apart
   from existing pigments that were restocked today. Material consumption is shown on Stocks and
   Consumption and in Reports.
 - Batch Details Report and Pigment Details Search each have "Download PDF" (see PDF reports).
@@ -126,7 +134,7 @@ prisma/                     schema.prisma + migrations/
   Cost columns are placeholders until rates exist.
 - Downloads: `GET /api/reports/download?type=formulas|production|stock&period=today|custom|month`
   (+ `from`/`to` or `month=yyyy-mm`). 400 with a message for invalid input, 404 when the period
-  has no records. Workbooks reuse the sheet writers in `src/lib/search/export.ts`.
+  has no records. Formulas are included by the day they were saved. Workbooks reuse the sheet writers in `src/lib/search/export.ts`.
 
 ## Materials Consumption entries (`src/lib/production/materials.ts`)
 
@@ -163,15 +171,21 @@ prisma/                     schema.prisma + migrations/
 - Text: jsPDF's built-in font prints the Windows-1252 set only; `pdfText` swaps anything else for
   the nearest printable character (e.g. "−" → "–", "₂" → "2") so a line never prints garbled.
 
-## Recent entries tables
+## Entries tables
 
 - Pigment Packing Details: "Recent Pigment Packing Details" below the form — the latest 10
   production records (production date, then save time, newest first). A row opens the full
   record; the Batch Number opens its Batch Details Report on the Dashboard.
-- Formula Creation: "Latest 10 Formula Entries" below the form; a row opens the full formula.
+- Formula Creation: "Formula Entries" below the form — every saved formula, newest saved first,
+  25 per page (page buttons labelled by entries: 1–25, 26–50, 51–75 …). "Formula Name" above the
+  table suggests every saved name as you type (names starting with the text first, then names
+  containing it); picking one shows only that name's entries (each time it was saved), paged the
+  same way. Page and filter are in the URL (`?page=`, `?formula=`) and are kept by Review, Edit,
+  Cancel edit, Update and Delete; a page past the end shows the last page. Saving a new formula
+  returns the table to page 1, unfiltered, with the new formula on top.
 - Both pages refresh after a successful save, so the tables update immediately.
 
-## Review, Edit and Delete (recent-entries tables)
+## Review, Edit and Delete (entries tables)
 
 - Review: read-only overview of every saved field (the same detail view as Searching).
 - Edit: `?edit=<id>` reopens the page's form with the record's values; saving calls the same

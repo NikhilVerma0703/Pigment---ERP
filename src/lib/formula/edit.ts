@@ -12,7 +12,6 @@ export async function getFormulaForEdit(id: string): Promise<{ id: string; seria
     where: { id },
     select: {
       id: true,
-      date: true,
       serialNo: true,
       formulaType: true,
       name: true,
@@ -28,7 +27,6 @@ export async function getFormulaForEdit(id: string): Promise<{ id: string; seria
     serialNo: f.serialNo,
     name: f.name,
     values: {
-      date: f.date.toISOString().slice(0, 10),
       serialNo: String(f.serialNo),
       formulaType: f.formulaType,
       name: f.name,

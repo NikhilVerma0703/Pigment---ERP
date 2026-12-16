@@ -27,6 +27,11 @@ interface Props {
   excludeKeys?: string[];
   /** Shown under the list when the typed text matches nothing, e.g. "New material". */
   newLabel?: string;
+  /** Called when a suggestion is picked (click or Enter), after onChange. */
+  onSelect?: (suggestion: Suggestion) => void;
+  /** For a field that only accepts listed names (a filter): shown instead of
+   *  the "new value" row, and only when nothing matches. */
+  noMatchLabel?: string;
 }
 
 /**
@@ -48,6 +53,8 @@ export const SuggestCombobox = forwardRef<HTMLInputElement, Props>(function Sugg
     id,
     excludeKeys = [],
     newLabel = "New value",
+    onSelect,
+    noMatchLabel,
     "aria-label": ariaLabel,
   },
   forwardedRef,
@@ -122,6 +129,7 @@ export const SuggestCombobox = forwardRef<HTMLInputElement, Props>(function Sugg
   const choose = (s: Suggestion) => {
     onChange(s.name);
     setOpen(false);
+    onSelect?.(s);
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -220,7 +228,9 @@ export const SuggestCombobox = forwardRef<HTMLInputElement, Props>(function Sugg
               </li>
             );
           })}
-          {key !== "" && !exact && (
+          {noMatchLabel !== undefined ? (
+            matches.length === 0 && <li className="px-3 py-2 text-gray-500">{noMatchLabel}</li>
+          ) : key !== "" && !exact && (
             <li className="flex items-center gap-2 border-t border-gray-100 px-3 py-2 text-gray-600">
               <Plus className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
               <span>

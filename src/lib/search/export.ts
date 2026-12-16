@@ -61,7 +61,6 @@ export async function writeFormulaSheets(wb: ExcelJS.Workbook, f: Filters): Prom
     "Formulas",
     [
       { header: "S.No.", key: "serialNo", width: 8 },
-      { header: "Date", key: "date" },
       { header: "Formula Name", key: "name", width: 20 },
       { header: "Formula Type", key: "type", width: 20 },
       { header: "Mixing Time", key: "mixing" },
@@ -72,7 +71,6 @@ export async function writeFormulaSheets(wb: ExcelJS.Workbook, f: Filters): Prom
     ],
     formulas.map((x) => ({
       serialNo: x.serialNo,
-      date: x.date,
       name: x.name,
       type: x.typeLabel,
       mixing: `${x.mixingHours}h ${x.mixingMinutes}m`,
@@ -87,7 +85,6 @@ export async function writeFormulaSheets(wb: ExcelJS.Workbook, f: Filters): Prom
     "Ingredients",
     [
       { header: "Formula S.No.", key: "serialNo" },
-      { header: "Date", key: "date" },
       { header: "Formula Name", key: "formula", width: 20 },
       { header: "Formula Type", key: "type", width: 20 },
       { header: "Row", key: "line", width: 6 },
@@ -102,7 +99,6 @@ export async function writeFormulaSheets(wb: ExcelJS.Workbook, f: Filters): Prom
     formulas.flatMap((x) =>
       x.items.map((i) => ({
         serialNo: x.serialNo,
-        date: x.date,
         formula: x.name,
         type: x.typeLabel,
         line: i.lineNo,

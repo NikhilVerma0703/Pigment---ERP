@@ -13,7 +13,7 @@ export const SEARCH_TABS = [
 export type SearchTab = (typeof SEARCH_TABS)[number]["value"];
 
 export const FILTER_KEYS: Record<SearchTab, readonly string[]> = {
-  formulas: ["name", "type", "material", "from", "to"],
+  formulas: ["name", "type", "material"], // formulas have no date
   production: ["batch", "loc", "design", "pigment", "from", "to"],
   pigments: ["pigment", "batch", "loc", "from", "to"],
   materials: ["material", "batch", "loc", "mixer", "from", "to"],

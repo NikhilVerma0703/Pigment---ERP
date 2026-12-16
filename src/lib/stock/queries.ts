@@ -2,6 +2,7 @@ import "server-only";
 import { addDays, format } from "date-fns";
 import { prisma } from "@/lib/prisma";
 import { round } from "@/lib/formula/calc";
+import { savedDay } from "@/lib/formula/saved";
 import { formulaAddition, productionPigmentUsage, sumBy, type FormulaAddition, type Usage } from "@/lib/stock/consumption";
 import { DEFAULT_ANALYTICS_RANGE } from "@/lib/stock/constants";
 import type { Suggestion } from "@/lib/suggestions";
@@ -81,7 +82,7 @@ export async function loadPigmentLedger() {
       orderBy: { name: "asc" },
     }),
     prisma.formula.findMany({
-      select: { id: true, serialNo: true, name: true, date: true, totalQuantityRequiredKg: true },
+      select: { id: true, serialNo: true, name: true, createdAt: true, totalQuantityRequiredKg: true },
     }),
     prisma.productionRecord.findMany({
       select: {
@@ -108,7 +109,7 @@ export async function loadPigmentLedger() {
 
   // ---- Additions (formula production) and consumption (Daily Production) ---
   const formulaAdds: FormulaAddition[] = formulas.map((f) =>
-    formulaAddition({ id: f.id, serialNo: f.serialNo, name: f.name, date: ymd(f.date), producedKg: num(f.totalQuantityRequiredKg) }),
+    formulaAddition({ id: f.id, serialNo: f.serialNo, name: f.name, date: savedDay(f.createdAt), producedKg: num(f.totalQuantityRequiredKg) }),
   );
   const productionUses: Usage[] = records.flatMap((r) =>
     productionPigmentUsage({

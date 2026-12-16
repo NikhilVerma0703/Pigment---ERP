@@ -7,7 +7,6 @@ import type { MaterialCategory } from "@/lib/production/materials";
 export interface FormulaDetail {
   id: string;
   serialNo: number;
-  date: string;
   name: string;
   typeLabel: string;
   mixingHours: number;

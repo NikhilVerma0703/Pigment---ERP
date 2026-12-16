@@ -92,7 +92,7 @@ export async function saveFormula(raw: unknown, editId?: string): Promise<SaveFo
       const components = await tx.formula.findMany({
         where: { nameKey: { in: keys }, ...(editId ? { NOT: { id: editId } } : {}) },
         select: { id: true, nameKey: true },
-        orderBy: [{ date: "asc" }, { createdAt: "asc" }], // later entries win below: the latest formula
+        orderBy: { createdAt: "asc" }, // later entries win below: the latest saved formula
       });
       const componentByKey = new Map(components.map((c) => [c.nameKey, c.id]));
 
@@ -116,7 +116,6 @@ export async function saveFormula(raw: unknown, editId?: string): Promise<SaveFo
       });
 
       const data = {
-          date: new Date(`${input.date}T00:00:00.000Z`),
           serialNo,
           formulaType: input.formulaType,
           name: formulaName,
@@ -209,7 +208,7 @@ export async function deleteFormula(id: string): Promise<{ ok: true } | { ok: fa
       if (!formula) throw new FieldError("", "This formula no longer exists.");
       const replacement = await tx.formula.findFirst({
         where: { nameKey: formula.nameKey, NOT: { id } },
-        orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+        orderBy: { createdAt: "desc" },
         select: { id: true },
       });
       if (replacement) {
