@@ -32,8 +32,8 @@ src/app/                    routes — one folder per sidebar section
   api/pigment-names/        GET → every formula, then every other stock-list pigment/colour, A–Z
                             (Pigment/Color Used and the Stock entry list, re-read on focus)
 src/components/layout/      Sidebar, nav-items, PageHeader, ComingSoon
-src/components/ui/          SuggestCombobox — free-text input with suggestions;
-                            DownloadPdfButton
+src/components/ui/          SuggestCombobox — free-text input with suggestions (every
+                            searchable dropdown; see "Dropdowns"); DownloadPdfButton
 src/components/search/      SearchFilters, DataTable, RecordDetail, SearchResults
 src/components/formula/     FormulaForm, RequirementTable, FormulaEntries (paged table + filter)
 src/components/stock/       StockEntryForm, StockOverview (Stock Summary table),
@@ -287,3 +287,23 @@ prisma/                     schema.prisma + migrations/
   with all its rows. A formula's references are re-pointed to the latest other formula of the same
   name (or, if none, the ingredient becomes a plain material and production rows keep the name);
   its stock row is removed only when nothing else uses it.
+
+## Dropdowns (`src/components/ui/SuggestCombobox.tsx`)
+
+- Every searchable dropdown (Pigment/Color Used, materials, Batch/LOC/Design, filters, stock
+  names, Dashboard searches) is this one component; plain choices are native `<select>`s.
+- The suggestion list is rendered into `<body>` (a React portal) with its position, size,
+  z-index and scrolling set inline (`position: fixed` at the field's screen position). So it
+  opens directly below its field and nothing around the field can move, clip or cover it: a
+  table's scroll box, a mixer section, a dialog, a transformed ancestor, or a stylesheet rule.
+- Why: an app that hosts these screens (Pacific ERP scopes them under `.pigment-root`) had
+  `.pigment-root .overflow-auto { position: relative }`. The list carried `overflow-auto`, and
+  that two-class rule beat Tailwind's one-class `.fixed`, so the list became `relative`: it
+  sat in the table, leaving a large blank area with scrollbars, shifted down and right by its
+  screen coordinates. An inline style outranks any such rule, and the list is no longer inside
+  the table, so it cannot happen again however the global CSS is scoped.
+- It follows the field when the page or a container scrolls or the window/phone keyboard
+  resizes, opens upwards when there is little room below, stays inside the visible screen
+  (at least 260 px wide, never wider than the screen), and hides while the field is scrolled
+  out of view. Picking (click, Enter, arrows, Escape) and the A–Z / formulas-first order are
+  unchanged.

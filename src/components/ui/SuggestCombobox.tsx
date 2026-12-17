@@ -1,11 +1,60 @@
 "use client";
 
-import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { Droplet, FlaskConical, History, Palette, Plus, type LucideIcon } from "lucide-react";
 import type { Suggestion, SuggestionKind } from "@/lib/suggestions";
 import { cn, nameKey } from "@/lib/utils";
 
 const MAX_SHOWN = 50;
+
+/** Above page content, sticky headers and the z-50 dialogs. */
+const LIST_Z = 60;
+
+type ListRect = { left: number; width: number; top?: number; bottom?: number; maxHeight: number };
+
+const sameRect = (a: ListRect | null, b: ListRect | null) =>
+  a === b ||
+  (!!a && !!b && a.left === b.left && a.width === b.width && a.top === b.top && a.bottom === b.bottom && a.maxHeight === b.maxHeight);
+
+/** The part of the screen the user can see: the visual viewport (smaller than
+ *  the window while a phone's keyboard is open or the page is zoomed), in the
+ *  same layout-viewport coordinates as getBoundingClientRect and position: fixed. */
+function visibleViewport() {
+  const vv = window.visualViewport;
+  const docW = document.documentElement.clientWidth || window.innerWidth;
+  const docH = document.documentElement.clientHeight || window.innerHeight;
+  if (!vv) return { top: 0, left: 0, right: docW, bottom: docH, layoutH: docH };
+  return {
+    top: vv.offsetTop,
+    left: vv.offsetLeft,
+    right: Math.min(vv.offsetLeft + vv.width, docW),
+    bottom: Math.min(vv.offsetTop + vv.height, docH),
+    layoutH: docH,
+  };
+}
+
+/** Whether any of the input can still be seen: not scrolled out of a table's
+ *  (or any other) scroll box, nor off screen. */
+function inputVisible(el: HTMLElement, r: DOMRect, view: ReturnType<typeof visibleViewport>) {
+  let { top, left, right, bottom } = view;
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const cs = getComputedStyle(p);
+    const clipsX = cs.overflowX !== "visible";
+    const clipsY = cs.overflowY !== "visible";
+    if (!clipsX && !clipsY) continue;
+    const pr = p.getBoundingClientRect();
+    if (clipsX) {
+      left = Math.max(left, pr.left);
+      right = Math.min(right, pr.right);
+    }
+    if (clipsY) {
+      top = Math.max(top, pr.top);
+      bottom = Math.min(bottom, pr.bottom);
+    }
+  }
+  return r.bottom > top && r.top < bottom && r.right > left && r.left < right;
+}
 
 const KINDS: Record<SuggestionKind, { label: string; icon: LucideIcon; icon_cls: string; badge_cls: string; order: number }> = {
   formula: { label: "Formula", icon: FlaskConical, icon_cls: "text-brand-500", badge_cls: "bg-brand-100 text-brand-700", order: 0 },
@@ -41,8 +90,16 @@ interface Props {
  * typing a name that is not in the list is allowed and saved as a new value.
  * Saved formulas sort first, then colours, then materials, then plain values.
  *
- * The list is position: fixed under the input rather than absolute, so a
- * table's horizontal scroll container cannot clip it.
+ * The list is rendered into document.body (a portal) and positioned with
+ * inline position: fixed at the input's screen position. So nothing around
+ * the field can move, clip or cover it: not a table's scroll box, a mixer
+ * section, a dialog, a transformed or filtered ancestor, nor a global or
+ * scoped stylesheet rule (e.g. one giving every .overflow-auto element
+ * position: relative, which would drop the list into the page and leave it
+ * far below and to the right of the field). It follows the field while the
+ * page or any container scrolls or resizes, opens upwards when there is
+ * little room below, stays inside the visible screen, and hides while the
+ * field is scrolled out of view.
  */
 export const SuggestCombobox = forwardRef<HTMLInputElement, Props>(function SuggestCombobox(
   {
@@ -66,7 +123,8 @@ export const SuggestCombobox = forwardRef<HTMLInputElement, Props>(function Sugg
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
-  const [rect, setRect] = useState<{ left: number; width: number; top?: number; bottom?: number; maxHeight: number } | null>(null);
+  const [rect, setRectState] = useState<ListRect | null>(null);
+  const setRect = useCallback((next: ListRect | null) => setRectState((cur) => (sameRect(cur, next) ? cur : next)), []);
 
   const setRefs = (el: HTMLInputElement | null) => {
     inputRef.current = el;
@@ -95,35 +153,50 @@ export const SuggestCombobox = forwardRef<HTMLInputElement, Props>(function Sugg
 
   const place = useCallback(() => {
     const el = inputRef.current;
-    if (!el) return;
+    if (!el || !el.isConnected) return setRect(null);
     const r = el.getBoundingClientRect();
-    // Stay on screen: never wider than the viewport, shifted left when the
-    // field is near the right edge, and opened upwards when there is little
-    // room below (e.g. a field near the bottom of a phone screen).
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const width = Math.min(Math.max(r.width, 260), vw - 16);
-    const left = Math.max(8, Math.min(r.left, vw - width - 8));
-    const below = vh - r.bottom - 12;
-    const above = r.top - 12;
+    const view = visibleViewport();
+    if (!inputVisible(el, r, view)) return setRect(null);
+    // Stay on screen: never wider than the visible screen, shifted left when
+    // the field is near the right edge, and opened upwards when there is
+    // little room below (e.g. a field near the bottom of a phone screen).
+    const width = Math.min(Math.max(r.width, 260), view.right - view.left - 16);
+    const left = Math.max(view.left + 8, Math.min(r.left, view.right - width - 8));
+    const below = view.bottom - r.bottom - 12;
+    const above = r.top - view.top - 12;
     setRect(
       below < 200 && above > below
-        ? { left, width, bottom: vh - r.top + 4, maxHeight: Math.min(288, above) }
+        ? { left, width, bottom: view.layoutH - r.top + 4, maxHeight: Math.min(288, above) }
         : { left, width, top: r.bottom + 4, maxHeight: Math.min(288, Math.max(below, 120)) },
     );
-  }, []);
+  }, [setRect]);
 
+  // Placed before paint when opened, and again after every render while open
+  // (rows added or errors shown above the field move it).
   useLayoutEffect(() => {
     if (open) place();
-  }, [open, place]);
+  });
 
   useEffect(() => {
     if (!open) return;
-    window.addEventListener("scroll", place, true);
-    window.addEventListener("resize", place);
+    // Follow the field: page or container scroll, window or phone-keyboard
+    // resize, and layout changes elsewhere on the page. (Browsers already send
+    // these at most once a frame, and place() only re-renders on a change.)
+    const schedule = () => place();
+    const vv = window.visualViewport;
+    window.addEventListener("scroll", schedule, true);
+    window.addEventListener("resize", schedule);
+    vv?.addEventListener("resize", schedule);
+    vv?.addEventListener("scroll", schedule);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    ro?.observe(document.body);
+    if (inputRef.current) ro?.observe(inputRef.current);
     return () => {
-      window.removeEventListener("scroll", place, true);
-      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", schedule, true);
+      window.removeEventListener("resize", schedule);
+      vv?.removeEventListener("resize", schedule);
+      vv?.removeEventListener("scroll", schedule);
+      ro?.disconnect();
     };
   }, [open, place]);
 
@@ -190,12 +263,14 @@ export const SuggestCombobox = forwardRef<HTMLInputElement, Props>(function Sugg
           <ExactIcon className={cn("h-4 w-4", KINDS[exact.kind].icon_cls)} aria-hidden />
         </span>
       )}
-      {showList && rect && (
+      {showList && rect && createPortal(
         <ul
           id={listId}
           role="listbox"
-          style={{ left: rect.left, top: rect.top, bottom: rect.bottom, width: rect.width, maxHeight: rect.maxHeight }}
-          className="fixed z-50 overflow-auto rounded-lg border border-gray-200 bg-white py-1 text-sm shadow-lg"
+          // Position, size and scrolling are inline, so no stylesheet rule can
+          // override them; the classes only style the list.
+          style={listStyle(rect)}
+          className="m-0 list-none rounded-lg border border-gray-200 bg-white py-1 text-left text-sm shadow-lg"
           // Keep focus in the input while clicking an option.
           onMouseDown={(e) => e.preventDefault()}
         >
@@ -210,7 +285,7 @@ export const SuggestCombobox = forwardRef<HTMLInputElement, Props>(function Sugg
                 onMouseEnter={() => setActive(i)}
                 onClick={() => choose(s)}
                 className={cn(
-                  "flex cursor-pointer items-center justify-between gap-3 px-3 py-2",
+                  "flex cursor-pointer items-center justify-between gap-3 px-3 py-2 [@media(pointer:coarse)]:min-h-[44px]",
                   i === active ? "bg-brand-50 text-brand-800" : "text-gray-800",
                 )}
               >
@@ -241,8 +316,28 @@ export const SuggestCombobox = forwardRef<HTMLInputElement, Props>(function Sugg
               </span>
             </li>
           )}
-        </ul>
+        </ul>,
+        document.body,
       )}
     </div>
   );
 });
+
+function listStyle(rect: ListRect): CSSProperties {
+  return {
+    position: "fixed",
+    zIndex: LIST_Z,
+    left: rect.left,
+    width: rect.width,
+    top: rect.top ?? "auto",
+    bottom: rect.bottom ?? "auto",
+    right: "auto",
+    maxHeight: rect.maxHeight,
+    overflowX: "hidden",
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    boxSizing: "border-box",
+    transform: "none",
+    margin: 0,
+  };
+}
