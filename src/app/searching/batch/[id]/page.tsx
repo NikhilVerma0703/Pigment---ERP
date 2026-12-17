@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { FileSpreadsheet } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { BatchReportView } from "@/components/reports/BatchReportView";
 import { buildBatchReport } from "@/lib/reports/batch";
@@ -30,7 +31,7 @@ export default async function BatchReportPage({
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Batch Details Report" description={`Batch ${report.batchNumber} · Daily Production S.No. ${report.serialNo}`} />
+      <PageHeader icon={FileSpreadsheet} title="Batch Details Report" description={`Batch ${report.batchNumber} · Daily Production S.No. ${report.serialNo}`} />
       <div className="card p-5">
         <BatchReportView report={report} backHref={backHref((await searchParams).back)} showPrint />
       </div>

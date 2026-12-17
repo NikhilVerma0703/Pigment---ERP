@@ -41,7 +41,7 @@ export function FormulaResults({ rows }: { rows: FormulaResultRow[] }) {
     { key: "serialNo", header: "S.No.", render: (r) => r.serialNo, sort: (r) => r.serialNo },
     { key: "name", header: "Formula Name", render: (r) => <span className="font-semibold text-brand-800">{r.name}</span>, sort: (r) => r.name.toLowerCase() },
     { key: "type", header: "Formula Type", render: (r) => r.typeLabel, sort: (r) => r.typeLabel },
-    { key: "ingredients", header: "Materials / Colors Used", render: (r) => <span className="text-gray-700">{r.ingredients}</span>, className: "min-w-[260px]" },
+    { key: "ingredients", header: "Materials / Colors Used", render: (r) => <span className="text-slate-700">{r.ingredients}</span>, className: "min-w-[260px]" },
     { key: "mixing", header: "Mixing Time", render: (r) => r.mixing, className: "whitespace-nowrap" },
     { key: "used", header: "Total Used", align: "right", render: (r) => kg(r.totalUsedKg), sort: (r) => r.totalUsedKg },
     { key: "required", header: "Required", align: "right", render: (r) => kg(r.requiredKg), sort: (r) => r.requiredKg },
@@ -122,7 +122,7 @@ export function PigmentResults({ rows }: { rows: PigmentTxn[] }) {
       key: "pigment",
       header: "Pigment/Color",
       render: (t) => (
-        <span className="inline-flex items-center gap-2 font-medium text-gray-900">
+        <span className="inline-flex items-center gap-2 font-medium text-slate-900">
           <span className="h-3 w-3 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: t.color ?? "#e5e7eb" }} aria-hidden />
           {t.pigment}
         </span>
@@ -154,7 +154,7 @@ export function PigmentResults({ rows }: { rows: PigmentTxn[] }) {
       key: "balance",
       header: "Balance (kg)",
       align: "right",
-      render: (t) => (t.balanceKg === null ? <span className="text-gray-400">—</span> : <span className={cn("font-semibold", t.balanceKg < 0 && "text-red-600")}>{formatQty(t.balanceKg)}</span>),
+      render: (t) => (t.balanceKg === null ? <span className="text-slate-400">—</span> : <span className={cn("font-semibold", t.balanceKg < 0 && "text-red-600")}>{formatQty(t.balanceKg)}</span>),
       sort: (t) => t.balanceKg,
     },
   ];
@@ -189,8 +189,8 @@ export function MaterialResults({
     { key: "loc", header: "LOC Number", render: (r) => r.locNumber, sort: (r) => r.locNumber.toLowerCase() },
     { key: "design", header: "Design", render: (r) => r.designName, sort: (r) => r.designName.toLowerCase() },
     { key: "mixer", header: "Mixer", render: (r) => r.mixer, sort: (r) => r.mixer, className: "whitespace-nowrap" },
-    { key: "material", header: "Material", render: (r) => <span className="font-semibold text-gray-900">{r.material}</span>, sort: (r) => r.material.toLowerCase() },
-    { key: "detail", header: "Size / Name / Color", render: (r) => <span className="text-gray-600">{r.detail || "—"}</span>, sort: (r) => r.detail },
+    { key: "material", header: "Material", render: (r) => <span className="font-semibold text-slate-900">{r.material}</span>, sort: (r) => r.material.toLowerCase() },
+    { key: "detail", header: "Size / Name / Color", render: (r) => <span className="text-slate-600">{r.detail || "—"}</span>, sort: (r) => r.detail },
     { key: "qty", header: "Quantity Used", align: "right", render: (r) => `${formatQty(r.quantity)} ${unit(r.unit)}` },
     { key: "kg", header: "In kg", align: "right", render: (r) => kg(r.kg), sort: (r) => r.kg },
   ];
@@ -206,19 +206,19 @@ export function MaterialResults({
       {totals.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {totals.map((t) => (
-            <span key={t.material} className="rounded-full border border-gray-200 bg-white px-3 py-1 text-sm">
-              <span className="text-gray-600">{t.material}</span> <span className="font-semibold tabular-nums text-gray-900">{kg(t.kg)}</span>
+            <span key={t.material} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-sm">
+              <span className="text-slate-600">{t.material}</span> <span className="font-semibold tabular-nums text-slate-900">{kg(t.kg)}</span>
             </span>
           ))}
         </div>
       )}
       <div>
-        <h3 className="mb-2 text-sm font-semibold text-gray-800">Consumption per Production Record</h3>
+        <h3 className="mb-2 text-sm font-semibold text-slate-800">Consumption per Production Record</h3>
         <DataTable rows={rows} columns={columns} onRowClick={(r) => open({ type: "production", id: r.recordId })} emptyText="No material consumption matches these filters." />
       </div>
       {daily.length > 0 && (
         <div>
-          <h3 className="mb-2 text-sm font-semibold text-gray-800">Daily and Cumulative Totals</h3>
+          <h3 className="mb-2 text-sm font-semibold text-slate-800">Daily and Cumulative Totals</h3>
           <DataTable rows={dailyRows} columns={dailyColumns} />
         </div>
       )}

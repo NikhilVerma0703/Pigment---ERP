@@ -29,7 +29,14 @@ const config: Config = {
         },
       },
       borderRadius: {
-        card: "0.625rem",
+        card: "0.875rem",
+      },
+      // Soft, layered shadows: a card sits just above the page, a raised
+      // element (a KPI card on hover, the primary button) lifts with a teal tint.
+      boxShadow: {
+        card: "0 1px 2px 0 rgb(16 24 40 / 0.04), 0 1px 3px 0 rgb(16 24 40 / 0.06)",
+        raised: "0 14px 32px -14px rgb(15 76 92 / 0.32), 0 2px 6px -2px rgb(16 24 40 / 0.08)",
+        brand: "0 6px 16px -6px rgb(15 76 92 / 0.55)",
       },
     },
   },

@@ -14,7 +14,7 @@ const STATUS: Record<StockStatus, { label: string; icon: typeof AlertTriangle; b
   out: { label: "Out of Stock", icon: CircleSlash, badge: "bg-red-100 text-red-700", row: "bg-red-50/70" },
   low: { label: "Low Stock", icon: AlertTriangle, badge: "bg-amber-100 text-amber-800", row: "bg-amber-50/70" },
   ok: { label: "In Stock", icon: CheckCircle2, badge: "bg-emerald-50 text-emerald-700", row: "" },
-  unset: { label: "No Minimum Set", icon: MinusCircle, badge: "bg-gray-100 text-gray-600", row: "" },
+  unset: { label: "No Minimum Set", icon: MinusCircle, badge: "bg-slate-100 text-slate-600", row: "" },
 };
 
 const kg = (v: number) => `${formatQty(v)} kg`;
@@ -29,7 +29,7 @@ export function LowStockAlerts({ stocks }: { stocks: StockRow[] }) {
 
   if (rows.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500">
+      <p className="empty-state">
         No pigments on the stock list yet.
       </p>
     );
@@ -42,9 +42,9 @@ export function LowStockAlerts({ stocks }: { stocks: StockRow[] }) {
         <Counter status="low" value={count("low")} />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-gray-200">
+      <div className="overflow-x-auto rounded-lg border border-slate-200">
         <table className="w-full min-w-[760px] text-sm">
-          <thead className="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-600">
+          <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
             <tr>
               <th className="px-3 py-2 text-left">Pigment/Color Name</th>
               <th className="px-3 py-2 text-right">Total Stock</th>
@@ -54,21 +54,21 @@ export function LowStockAlerts({ stocks }: { stocks: StockRow[] }) {
               <th className="px-3 py-2 text-left">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-slate-100">
             {rows.map((r) => {
               const st = STATUS[r.status];
               const Icon = st.icon;
               return (
                 <tr key={r.id} className={st.row}>
                   <td className="px-3 py-2.5">
-                    <span className="font-medium text-gray-900">{r.name}</span>
+                    <span className="font-medium text-slate-900">{r.name}</span>
                   </td>
                   <td className="px-3 py-2.5 text-right tabular-nums">{kg(r.totalKg)}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums">{kg(r.consumedKg)}</td>
                   <td
                     className={cn(
                       "px-3 py-2.5 text-right font-semibold tabular-nums",
-                      r.status === "out" ? "text-red-700" : r.status === "low" ? "text-amber-800" : "text-gray-900",
+                      r.status === "out" ? "text-red-700" : r.status === "low" ? "text-amber-800" : "text-slate-900",
                     )}
                   >
                     {kg(r.remainingKg)}
@@ -101,7 +101,7 @@ function Counter({ status, value }: { status: "out" | "low"; value: number }) {
       className={cn(
         "flex items-center gap-3 rounded-lg border px-4 py-3",
         !active
-          ? "border-gray-200 bg-white"
+          ? "border-slate-200 bg-white"
           : status === "out"
             ? "border-red-200 bg-red-50"
             : "border-amber-200 bg-amber-50",
@@ -110,14 +110,14 @@ function Counter({ status, value }: { status: "out" | "low"; value: number }) {
       <span
         className={cn(
           "flex h-10 w-10 items-center justify-center rounded-full",
-          !active ? "bg-gray-100 text-gray-400" : status === "out" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800",
+          !active ? "bg-slate-100 text-slate-400" : status === "out" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800",
         )}
       >
         <Icon className="h-5 w-5" aria-hidden />
       </span>
       <div>
-        <div className="text-2xl font-bold tabular-nums text-gray-900">{value}</div>
-        <div className="text-xs font-semibold uppercase tracking-wide text-gray-600">{st.label}</div>
+        <div className="text-2xl font-bold tabular-nums text-slate-900">{value}</div>
+        <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">{st.label}</div>
       </div>
     </div>
   );
@@ -163,7 +163,7 @@ function MinStockInput({ id, name, value }: { id: string; name: string; value: n
           if (e.key === "Escape") setText(initial);
         }}
       />
-      <span className="text-xs text-gray-500">kg</span>
+      <span className="text-xs text-slate-500">kg</span>
     </div>
   );
 }

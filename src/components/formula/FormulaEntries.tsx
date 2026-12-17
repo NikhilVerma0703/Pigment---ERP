@@ -73,10 +73,10 @@ export function FormulaEntries({
   const shown = span(first, last);
 
   return (
-    <section ref={sectionRef} className="card mt-8 scroll-mt-20 p-5 md:scroll-mt-4" aria-labelledby="formula-entries-title">
+    <section ref={sectionRef} className="card mt-8 scroll-mt-20 p-5 lg:scroll-mt-4" aria-labelledby="formula-entries-title">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="w-full sm:w-80">
-          <h2 id="formula-entries-title" className="mb-3 text-base font-semibold text-pacific-dark">Formula Entries</h2>
+          <h2 id="formula-entries-title" className="section-title mb-3">Formula Entries</h2>
           <label htmlFor="formula-filter" className="field-label">Formula Name</label>
           <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1">
@@ -101,16 +101,16 @@ export function FormulaEntries({
             )}
           </div>
         </div>
-        <p className="flex items-center gap-2 text-sm text-gray-600" aria-live="polite">
+        <p className="flex items-center gap-2 text-sm text-slate-600" aria-live="polite">
           {pending && <Loader2 className="h-4 w-4 animate-spin text-brand-500" aria-label="Loading" />}
           {data.total === 0 ? null : data.formula ? (
             <span>
-              {data.total} {data.total === 1 ? "entry" : "entries"} for <span className="font-semibold text-gray-900">{data.formula}</span>
+              {data.total} {data.total === 1 ? "entry" : "entries"} for <span className="font-semibold text-slate-900">{data.formula}</span>
               {data.pageCount > 1 && <> · showing {shown}</>}
             </span>
           ) : (
             <span>
-              Showing <span className="font-semibold text-gray-900">{shown}</span> of {data.total} {data.total === 1 ? "formula" : "formulas"}
+              Showing <span className="font-semibold text-slate-900">{shown}</span> of {data.total} {data.total === 1 ? "formula" : "formulas"}
             </span>
           )}
         </p>
@@ -119,17 +119,17 @@ export function FormulaEntries({
       <div className={cn("transition-opacity", pending && "pointer-events-none opacity-60")} aria-busy={pending || undefined}>
         {data.total === 0 ? (
           data.formula ? (
-            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-gray-300 px-4 py-10 text-center">
-              <SearchX className="h-8 w-8 text-gray-300" aria-hidden />
-              <p className="text-sm text-gray-500">
-                No formula entries named <span className="font-semibold text-gray-700">{data.formula}</span>.
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-slate-300 px-4 py-10 text-center">
+              <SearchX className="h-8 w-8 text-slate-300" aria-hidden />
+              <p className="text-sm text-slate-500">
+                No formula entries named <span className="font-semibold text-slate-700">{data.formula}</span>.
               </p>
               <button type="button" onClick={clear} className="btn-secondary px-3 py-1.5 text-xs">Show all formulas</button>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-gray-300 px-4 py-10 text-center">
-              <Inbox className="h-8 w-8 text-gray-300" aria-hidden />
-              <p className="text-sm text-gray-500">No formulas yet. Saved formulas appear here.</p>
+            <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-slate-300 px-4 py-10 text-center">
+              <Inbox className="h-8 w-8 text-slate-300" aria-hidden />
+              <p className="text-sm text-slate-500">No formulas yet. Saved formulas appear here.</p>
             </div>
           )
         ) : (
@@ -154,12 +154,12 @@ function EntriesTable({
   keep: string;
   onReview: (id: string) => void;
 }) {
-  const th = "whitespace-nowrap px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600";
+  const th = "whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500";
   const kg = (v: number) => `${formatQty(v)} kg`;
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-200">
+    <div className="overflow-x-auto rounded-lg border border-slate-200">
       <table className="w-full min-w-[1000px] text-sm">
-        <thead className="bg-gray-50">
+        <thead className="border-b border-slate-200 bg-slate-50/80">
           <tr>
             <th className={th}>S.No.</th>
             <th className={th}>Formula Name</th>
@@ -170,16 +170,16 @@ function EntriesTable({
             <th className={`${th} text-right`}>Required</th>
             <th className={`${th} text-right`}>Rate</th>
             <th className={th}>Review</th>
-            <th className={`${th} text-right`}>Action</th>
+            <th className={`${th} sticky-action text-right`}>Action</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100">
+        <tbody className="divide-y divide-slate-100">
           {data.rows.map((f) => (
-            <tr key={f.id} className={`align-top ${f.id === editingId ? "bg-amber-50" : "hover:bg-gray-50"}`}>
+            <tr key={f.id} className={`align-top ${f.id === editingId ? "bg-amber-50" : "bg-white hover:bg-slate-50"}`}>
               <td className="px-3 py-2.5 tabular-nums">{f.serialNo}</td>
               <td className="px-3 py-2.5 font-semibold text-brand-800">{f.name}</td>
               <td className="whitespace-nowrap px-3 py-2.5">{f.typeLabel}</td>
-              <td className="px-3 py-2.5 text-gray-700">{f.ingredients}</td>
+              <td className="px-3 py-2.5 text-slate-700">{f.ingredients}</td>
               <td className="whitespace-nowrap px-3 py-2.5">{f.mixing}</td>
               <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">{kg(f.totalUsedKg)}</td>
               <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums">{kg(f.requiredKg)}</td>
@@ -187,7 +187,7 @@ function EntriesTable({
               <td className="px-2 py-1.5">
                 <ReviewButton onClick={() => onReview(f.id)} label={`formula ${f.name}`} />
               </td>
-              <td className="px-2 py-1.5">
+              <td className="sticky-action px-2 py-1.5">
                 <EditDeleteButtons
                   id={f.id}
                   label={`Formula ${f.name} (S.No. ${f.serialNo})`}
@@ -223,10 +223,10 @@ function pageItems(page: number, count: number): (number | "gap")[] {
 /** Page buttons labelled by the entries they hold: 1–25, 26–50, 51–75 … */
 function Pager({ data, onPage }: { data: FormulaEntriesPage; onPage: (page: number) => void }) {
   const range = (p: number) => span((p - 1) * data.pageSize + 1, Math.min(p * data.pageSize, data.total));
-  const step = "inline-flex h-9 items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:pointer-events-none disabled:opacity-40";
+  const step = "inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:pointer-events-none disabled:opacity-40";
   return (
     <nav aria-label="Formula entries pages" className="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-slate-500">
         Page {data.page} of {data.pageCount} · {data.pageSize} entries per page
       </p>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -235,7 +235,7 @@ function Pager({ data, onPage }: { data: FormulaEntriesPage; onPage: (page: numb
         </button>
         {pageItems(data.page, data.pageCount).map((p, i) =>
           p === "gap" ? (
-            <span key={`gap-${i}`} className="hidden px-1 text-sm text-gray-400 sm:inline" aria-hidden>
+            <span key={`gap-${i}`} className="hidden px-1 text-sm text-slate-400 sm:inline" aria-hidden>
               …
             </span>
           ) : (
@@ -249,7 +249,7 @@ function Pager({ data, onPage }: { data: FormulaEntriesPage; onPage: (page: numb
                 "h-9 rounded-lg border px-3 text-sm tabular-nums",
                 p === data.page
                   ? "inline-flex items-center border-brand-600 bg-brand-600 font-semibold text-white"
-                  : "hidden items-center border-gray-200 bg-white text-gray-700 hover:bg-gray-50 sm:inline-flex",
+                  : "hidden items-center border-slate-200 bg-white text-slate-700 hover:bg-slate-50 sm:inline-flex",
               )}
             >
               {range(p)}

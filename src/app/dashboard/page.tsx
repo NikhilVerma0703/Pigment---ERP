@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { format, parseISO } from "date-fns";
-import { ClipboardList, Droplets, FlaskConical, Package, Palette, PaintBucket, Sparkles } from "lucide-react";
+import { ClipboardList, Droplets, FlaskConical, LayoutDashboard, Package, Palette, PaintBucket, Sparkles } from "lucide-react";
 import { KgList, KpiCard, NameList } from "@/components/dashboard/KpiCard";
 import { PigmentDetailsSearch } from "@/components/dashboard/PigmentDetailsSearch";
 import { BatchSearch } from "@/components/dashboard/BatchSearch";
@@ -18,9 +18,11 @@ export const dynamic = "force-dynamic";
 
 function SectionTitle({ children, aside }: { children: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-      <h2 className="text-base font-semibold text-pacific-dark">{children}</h2>
-      {aside && <span className="text-xs text-gray-500">{aside}</span>}
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <h2 className="section-title">{children}</h2>
+      {aside && (
+        <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700 ring-1 ring-inset ring-brand-100">{aside}</span>
+      )}
     </div>
   );
 }
@@ -44,7 +46,7 @@ export default async function DashboardPage({
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Dashboard" description={todayLabel} />
+      <PageHeader icon={LayoutDashboard} title="Dashboard" description={todayLabel} />
 
       {/* 1. Overall summary — all-time: three cards, one row from tablet width up */}
       <section>
@@ -67,7 +69,7 @@ export default async function DashboardPage({
             value={newCount}
           >
             {newCount === 0 && daily.restockedPigments.length === 0 ? (
-              <p className="text-xs text-gray-400">No stock added today.</p>
+              <p className="text-xs text-slate-400">No stock added today.</p>
             ) : (
               <div className="space-y-1">
                 <NameList label="New" names={daily.newPigments} tone="new" />
@@ -92,7 +94,7 @@ export default async function DashboardPage({
         {batchReport ? (
           <BatchReportView report={batchReport} scrollIntoView />
         ) : (
-          <p className="rounded-lg border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500">
+          <p className="empty-state">
             {batchId
               ? "That batch no longer exists."
               : "Search a Batch Number above to see its full report here."}

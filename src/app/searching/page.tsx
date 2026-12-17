@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BarChart3, Boxes, FlaskConical, Package } from "lucide-react";
+import { BarChart3, Boxes, FlaskConical, Package, Search } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { SearchFilters, type FilterField } from "@/components/search/SearchFilters";
 import { FormulaResults, MaterialResults, PigmentResults, ProductionResults } from "@/components/search/SearchResults";
@@ -17,7 +17,6 @@ import {
   searchProduction,
 } from "@/lib/search/queries";
 import type { SearchSuggestions } from "@/lib/search/types";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Searching" };
 
@@ -148,9 +147,9 @@ export default async function SearchingPage({
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Searching" />
+      <PageHeader icon={Search} title="Searching" />
 
-      <nav className="flex flex-wrap gap-2" aria-label="Search sections">
+      <nav className="tab-bar" aria-label="Search sections">
         {SEARCH_TABS.map((t, i) => {
           const Icon = TAB_ICONS[t.value];
           const active = t.value === tab;
@@ -159,10 +158,7 @@ export default async function SearchingPage({
               key={t.value}
               href={`/searching?tab=${t.value}`}
               aria-current={active ? "page" : undefined}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition",
-                active ? "border-brand bg-brand text-white shadow-sm" : "border-gray-300 bg-white text-gray-700 hover:border-brand-300 hover:bg-brand-50",
-              )}
+              className="tab"
             >
               <Icon className="h-4 w-4" aria-hidden />
               {i + 1}. {t.label}

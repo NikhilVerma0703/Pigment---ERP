@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BarChart3 } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ConsumptionTrendChart, MostConsumedChart, StockComparisonChart } from "@/components/stock/ConsumptionCharts";
 import { MaterialsConsumption } from "@/components/stock/MaterialsConsumption";
@@ -24,16 +25,16 @@ export default async function StocksConsumptionPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Stocks and Consumption" />
+      <PageHeader icon={BarChart3} title="Stocks and Consumption" />
 
       {/* 1. Pigment/Color stock */}
       <section className="card p-5">
-        <h2 className="mb-4 text-base font-semibold text-pacific-dark">Stock</h2>
+        <h2 className="section-title mb-4">Stock</h2>
         <StockEntryForm suggestions={data.pigmentSuggestions} untracked={data.untrackedSuggestions} />
 
-        <h3 className="mb-3 mt-8 text-sm font-semibold text-gray-800">Stock Summary</h3>
+        <h3 className="mb-3 mt-8 text-sm font-semibold text-slate-800">Stock Summary</h3>
         {data.stocks.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500">
+          <p className="empty-state">
             No pigment stock yet. Add pigments above to start tracking.
           </p>
         ) : (
@@ -44,21 +45,21 @@ export default async function StocksConsumptionPage({
 
       {/* Low stock alerts — pigments/colors only */}
       <section className="card p-5">
-        <h2 className="mb-4 text-base font-semibold text-pacific-dark">Low Stock Alerts</h2>
+        <h2 className="section-title mb-4">Low Stock Alerts</h2>
         <LowStockAlerts stocks={data.stocks} />
       </section>
 
       {/* 2. Materials — consumption only */}
       <section className="card p-5">
-        <h2 className="mb-4 text-base font-semibold text-pacific-dark">Materials Used Consumption</h2>
+        <h2 className="section-title mb-4">Materials Used Consumption</h2>
         <MaterialsConsumption data={data.materials} />
       </section>
 
       {/* 3. Analytics */}
       <div>
-        <div className="mb-3 flex flex-wrap items-center gap-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="section-title">Consumption Analytics</h2>
           <AnalyticsRangeSelect value={range} />
-          <h2 className="text-base font-semibold text-pacific-dark">Consumption Analytics</h2>
         </div>
         <div className="space-y-6">
           <StockComparisonChart stocks={data.stocks} rangeDays={data.rangeDays} />

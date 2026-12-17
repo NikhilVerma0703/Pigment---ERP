@@ -24,21 +24,21 @@ import { cn } from "@/lib/utils";
 // Slots 1–3 validate in every pairing, so Stock / Consumed / Remaining are
 // always distinguishable; trend lines take slots 1–5 in order.
 const SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"];
-const GRID = "#e5e7eb";
-const AXIS = { fontSize: 12, fill: "#6b7280" };
+const GRID = "#e2e8f0";
+const AXIS = { fontSize: 12, fill: "#64748b" };
 const COMPARE_MAX = 12;
 
 const kg = (v: number) => `${formatQty(v)} kg`;
 // Legend labels in text ink; the swatch beside each one carries the colour.
-const legendText = (value: string) => <span style={{ color: "#4b5563" }}>{value}</span>;
+const legendText = (value: string) => <span style={{ color: "#475569" }}>{value}</span>;
 
 function ChartCard({ title, caption, children, actions }: { title: string; caption?: string; children: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <section className="card p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
-          {caption && <p className="mt-0.5 text-xs text-gray-500">{caption}</p>}
+          <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+          {caption && <p className="mt-0.5 text-xs text-slate-500">{caption}</p>}
         </div>
         {actions}
       </div>
@@ -48,22 +48,22 @@ function ChartCard({ title, caption, children, actions }: { title: string; capti
 }
 
 function Empty({ text }: { text: string }) {
-  return <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-gray-300 text-sm text-gray-500">{text}</div>;
+  return <div className="flex h-56 items-center justify-center rounded-lg border border-dashed border-slate-300 text-sm text-slate-500">{text}</div>;
 }
 
 /** Tooltip in text ink; the colour dot beside each value carries identity. */
 function KgTooltip({ active, payload, label, labelFormat }: TooltipProps<number, string> & { labelFormat?: (l: string) => string }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs shadow-lg">
-      <div className="mb-1 font-semibold text-gray-900">{labelFormat ? labelFormat(String(label)) : label}</div>
+    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-lg">
+      <div className="mb-1 font-semibold text-slate-900">{labelFormat ? labelFormat(String(label)) : label}</div>
       {payload.map((p) => (
         <div key={String(p.dataKey)} className="flex items-center justify-between gap-4 py-0.5">
-          <span className="flex items-center gap-1.5 text-gray-600">
+          <span className="flex items-center gap-1.5 text-slate-600">
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: p.color }} />
             {p.name}
           </span>
-          <span className="font-medium tabular-nums text-gray-900">{kg(Number(p.value))}</span>
+          <span className="font-medium tabular-nums text-slate-900">{kg(Number(p.value))}</span>
         </div>
       ))}
     </div>
@@ -89,7 +89,7 @@ export function StockComparisonChart({ stocks, rangeDays }: { stocks: StockRow[]
               <CartesianGrid vertical={false} stroke={GRID} />
               <XAxis dataKey="name" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} interval={0} />
               <YAxis tick={AXIS} tickLine={false} axisLine={false} width={56} tickFormatter={(v) => formatQty(v, 1)} />
-              <ReferenceLine y={0} stroke="#9ca3af" />
+              <ReferenceLine y={0} stroke="#94a3b8" />
               <Tooltip content={<KgTooltip />} cursor={{ fill: "rgba(15,76,92,0.06)" }} />
               <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} formatter={legendText} />
               <Bar dataKey="stock" name="Total Stock" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={28} />
@@ -120,7 +120,7 @@ export function ConsumptionTrendChart({ trend }: { trend: StockPageData["trend"]
               <CartesianGrid vertical={false} stroke={GRID} />
               <XAxis dataKey="date" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} tickFormatter={day} minTickGap={24} />
               <YAxis tick={AXIS} tickLine={false} axisLine={false} width={56} tickFormatter={(v) => formatQty(v, 1)} />
-              <Tooltip content={<KgTooltip labelFormat={(l) => format(parseISO(l), "dd MMM yyyy")} />} cursor={{ stroke: "#9ca3af", strokeDasharray: "3 3" }} />
+              <Tooltip content={<KgTooltip labelFormat={(l) => format(parseISO(l), "dd MMM yyyy")} />} cursor={{ stroke: "#94a3b8", strokeDasharray: "3 3" }} />
               <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} formatter={legendText} />
               {trend.series.map((s, i) => (
                 <Line
@@ -150,7 +150,7 @@ export function MostConsumedChart({ pigments, materials, rangeDays }: { pigments
       title="Most Consumed"
       caption={`Top ${view === "pigments" ? "pigments/colors" : "materials"} by consumption in the last ${rangeDays} days, in kg`}
       actions={
-        <div className="inline-flex rounded-lg border border-gray-300 bg-white p-0.5 text-xs font-medium" role="tablist">
+        <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 text-xs font-medium" role="tablist">
           {(["pigments", "materials"] as const).map((v) => (
             <button
               key={v}
@@ -158,7 +158,7 @@ export function MostConsumedChart({ pigments, materials, rangeDays }: { pigments
               role="tab"
               aria-selected={view === v}
               onClick={() => setView(v)}
-              className={cn("rounded-md px-3 py-1.5 transition", view === v ? "bg-brand text-white" : "text-gray-600 hover:bg-gray-50")}
+              className={cn("rounded-md px-3 py-1.5 transition", view === v ? "bg-brand text-white" : "text-slate-600 hover:bg-slate-50")}
             >
               {v === "pigments" ? "Pigments/Colors" : "Materials"}
             </button>
@@ -182,7 +182,7 @@ export function MostConsumedChart({ pigments, materials, rangeDays }: { pigments
                 fill={SERIES[view === "pigments" ? 1 : 0]}
                 radius={[0, 4, 4, 0]}
                 maxBarSize={20}
-                label={{ position: "right", fontSize: 11, fill: "#374151", formatter: (v: number) => formatQty(v, 1) }}
+                label={{ position: "right", fontSize: 11, fill: "#334155", formatter: (v: number) => formatQty(v, 1) }}
               />
             </BarChart>
           </ResponsiveContainer>

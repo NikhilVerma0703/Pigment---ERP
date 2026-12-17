@@ -34,7 +34,7 @@ export default async function PigmentPackingPage({
       <ProductionForm key={editing?.id ?? "new"} suggestions={suggestions} editing={editing ?? undefined} />
 
       <section className="card mx-auto max-w-5xl p-5">
-        <h2 className="mb-3 text-base font-semibold text-pacific-dark">Recent Pigment Packing Details</h2>
+        <h2 className="section-title mb-3">Recent Pigment Packing Details</h2>
         <RecentProductionTable rows={recent} editingId={editing?.id} />
       </section>
     </div>

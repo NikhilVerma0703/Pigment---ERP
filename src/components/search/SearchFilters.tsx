@@ -68,7 +68,7 @@ export function SearchFilters({
                   max={values.to || undefined}
                   onChange={(e) => set("from", e.target.value)}
                 />
-                <span className="text-sm text-gray-500">to</span>
+                <span className="text-sm text-slate-500">to</span>
                 <input
                   type="date"
                   aria-label="To date"
@@ -143,8 +143,8 @@ export function SearchFilters({
         >
           <RotateCcw className="h-4 w-4" /> Reset
         </button>
-        <span className="text-sm text-gray-600">
-          <span className="font-semibold text-gray-900">{resultCount}</span> result{resultCount === 1 ? "" : "s"}
+        <span className="text-sm text-slate-600">
+          <span className="font-semibold text-slate-900">{resultCount}</span> result{resultCount === 1 ? "" : "s"}
           {appliedCount > 0 ? ` · ${appliedCount} filter${appliedCount === 1 ? "" : "s"} applied` : " · all records"}
         </span>
         <a

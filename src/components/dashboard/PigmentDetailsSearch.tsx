@@ -65,37 +65,37 @@ export function PigmentDetailsSearch({ names, detail }: { names: string[]; detai
       </div>
 
       {!selected ? (
-        <p className="rounded-lg border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500">
+        <p className="empty-state">
           Choose a pigment/color to see its current stock and its latest formula.
         </p>
       ) : !detail ? (
-        <p className="rounded-lg border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500">
+        <p className="empty-state">
           “{selected}” is not on the stock list and has no saved formula.
         </p>
       ) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,280px)_1fr]">
           {/* Current stock */}
           <div className={cn("rounded-lg border p-5", short ? "border-red-200 bg-red-50" : "border-brand-200 bg-brand-50")}>
-            <div className="text-xs font-semibold uppercase tracking-wide text-gray-600">Total Current Stock</div>
-            <div className="mt-0.5 text-sm font-semibold text-gray-800">{detail.name}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Total Current Stock</div>
+            <div className="mt-0.5 text-sm font-semibold text-slate-800">{detail.name}</div>
             {detail.stock ? (
               <>
                 <div className={cn("mt-2 text-4xl font-bold tabular-nums tracking-tight", short ? "text-red-700" : "text-pacific-dark")}>
                   {formatQty(detail.stock.remainingKg)}
-                  <span className="ml-1 text-lg font-semibold text-gray-500">kg</span>
+                  <span className="ml-1 text-lg font-semibold text-slate-500">kg</span>
                 </div>
                 <dl className="mt-4 space-y-1 border-t border-black/5 pt-3 text-xs">
-                  <div className="flex justify-between"><dt className="text-gray-600">Total stock</dt><dd className="font-semibold tabular-nums">{kg(detail.stock.totalKg)}</dd></div>
-                  <div className="flex justify-between"><dt className="text-gray-600">of which from formulas</dt><dd className="tabular-nums">{kg(detail.stock.formulaKg)}</dd></div>
-                  <div className="flex justify-between"><dt className="text-gray-600">Used in production</dt><dd className="tabular-nums">− {kg(detail.stock.productionConsumedKg)}</dd></div>
+                  <div className="flex justify-between"><dt className="text-slate-600">Total stock</dt><dd className="font-semibold tabular-nums">{kg(detail.stock.totalKg)}</dd></div>
+                  <div className="flex justify-between"><dt className="text-slate-600">of which from formulas</dt><dd className="tabular-nums">{kg(detail.stock.formulaKg)}</dd></div>
+                  <div className="flex justify-between"><dt className="text-slate-600">Used in production</dt><dd className="tabular-nums">− {kg(detail.stock.productionConsumedKg)}</dd></div>
                   {detail.stock.manualConsumedKg > 0 && (
-                    <div className="flex justify-between"><dt className="text-gray-600">Manual consumption</dt><dd className="tabular-nums">− {kg(detail.stock.manualConsumedKg)}</dd></div>
+                    <div className="flex justify-between"><dt className="text-slate-600">Manual consumption</dt><dd className="tabular-nums">− {kg(detail.stock.manualConsumedKg)}</dd></div>
                   )}
-                  <div className="flex justify-between"><dt className="text-gray-600">Total consumed</dt><dd className="font-semibold tabular-nums">− {kg(detail.stock.consumedKg)}</dd></div>
+                  <div className="flex justify-between"><dt className="text-slate-600">Total consumed</dt><dd className="font-semibold tabular-nums">− {kg(detail.stock.consumedKg)}</dd></div>
                 </dl>
               </>
             ) : (
-              <p className="mt-3 text-sm text-gray-600">Not on the stock list yet.</p>
+              <p className="mt-3 text-sm text-slate-600">Not on the stock list yet.</p>
             )}
           </div>
 
@@ -104,29 +104,29 @@ export function PigmentDetailsSearch({ names, detail }: { names: string[]; detai
             {detail.formula ? (
               <>
                 <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <h3 className="flex items-center gap-1.5 text-sm font-semibold text-gray-800">
+                  <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
                     <FlaskConical className="h-4 w-4 text-brand-500" aria-hidden /> Latest formula: {detail.name}
                   </h3>
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs text-slate-500">
                     S.No. {detail.formula.serialNo} · produced{" "}
                     {kg(detail.formula.producedKg)}
                     {detail.formula.timesCreated > 1 && ` · latest of ${detail.formula.timesCreated} times created`}
                   </span>
                 </div>
-                <div className="overflow-x-auto rounded-lg border border-gray-200">
+                <div className="overflow-x-auto rounded-lg border border-slate-200">
                   <table className="w-full text-sm">
-                    <thead className="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-600">
+                    <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
                       <tr>
                         <th className="w-16 px-3 py-2 text-left">S.No.</th>
                         <th className="px-3 py-2 text-left">Pigment/Color Used</th>
                         <th className="px-3 py-2 text-right">Quantity</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
+                    <tbody className="divide-y divide-slate-100">
                       {detail.formula.items.map((it) => (
                         <tr key={it.lineNo}>
-                          <td className="px-3 py-2.5 text-gray-600">{it.lineNo}</td>
-                          <td className="px-3 py-2.5 font-medium text-gray-900">{it.name}</td>
+                          <td className="px-3 py-2.5 text-slate-600">{it.lineNo}</td>
+                          <td className="px-3 py-2.5 font-medium text-slate-900">{it.name}</td>
                           <td className="px-3 py-2.5 text-right font-semibold tabular-nums">
                             {formatQty(it.quantity)} {it.unit === "GM" ? "gm" : "kg"}
                           </td>
@@ -137,9 +137,9 @@ export function PigmentDetailsSearch({ names, detail }: { names: string[]; detai
                 </div>
               </>
             ) : (
-              <div className="flex h-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-gray-300 px-4 py-8 text-center">
-                <PackageOpen className="h-7 w-7 text-gray-300" aria-hidden />
-                <p className="text-sm text-gray-500">No formula has been created under the name “{detail.name}”.</p>
+              <div className="flex h-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center">
+                <PackageOpen className="h-7 w-7 text-slate-300" aria-hidden />
+                <p className="text-sm text-slate-500">No formula has been created under the name “{detail.name}”.</p>
               </div>
             )}
           </div>

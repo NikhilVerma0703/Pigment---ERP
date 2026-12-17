@@ -14,7 +14,7 @@ import type { DetailRef } from "@/lib/search/types";
 
 const kg = (v: number) => `${formatQty(v)} kg`;
 const day = (d: string) => format(parseISO(d), "dd MMM yyyy");
-const th = "whitespace-nowrap px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-600";
+const th = "whitespace-nowrap px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500";
 
 function useDetail() {
   const [target, setTarget] = useState<DetailRef | null>(null);
@@ -69,15 +69,16 @@ export function ReportRangeFilter({ tab, from, to, group }: { tab: ReportTab; fr
 
 function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="card p-4">
-      <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</div>
-      <div className="mt-1 text-2xl font-bold tabular-nums text-pacific-dark">{value}</div>
+    <div className="card relative overflow-hidden p-4">
+      <span aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand-600 via-brand-400 to-brand-200" />
+      <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">{label}</div>
+      <div className="mt-1.5 text-[26px] font-bold leading-8 tabular-nums tracking-tight text-pacific-dark">{value}</div>
     </div>
   );
 }
 
 function Empty({ text }: { text: string }) {
-  return <p className="rounded-lg border border-dashed border-gray-300 px-4 py-10 text-center text-sm text-gray-500">{text}</p>;
+  return <p className="empty-state py-10">{text}</p>;
 }
 
 // ---- 1. Production summary ---------------------------------------------------
@@ -99,7 +100,7 @@ export function ProductionSummaryView({ summary, rangeLabel }: { summary: Produc
         <td className={cls}>{p.cycles}</td>
         <td className={cls} title={p.recordsWithoutSlabs ? `${p.recordsWithoutSlabs} record(s) without slab details` : undefined}>
           {p.slabs || (p.recordsWithoutSlabs ? "—" : 0)}
-          {p.slabs > 0 && p.recordsWithoutSlabs > 0 && <span className="text-gray-400">*</span>}
+          {p.slabs > 0 && p.recordsWithoutSlabs > 0 && <span className="text-slate-400">*</span>}
         </td>
         {mixerLabels.map((l) => (
           <td key={l} className={cls}>{p.mixerCycles[l] || "—"}</td>
@@ -133,10 +134,10 @@ export function ProductionSummaryView({ summary, rangeLabel }: { summary: Produc
       </div>
 
       <section className="card p-5">
-        <h3 className="mb-3 text-sm font-semibold text-gray-800">Period Summary</h3>
-        <div className="overflow-x-auto rounded-lg border border-gray-200">
+        <h3 className="section-title mb-4">Period Summary</h3>
+        <div className="overflow-x-auto rounded-lg border border-slate-200">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
+            <thead className="border-b border-slate-200 bg-slate-50/80">
               <tr>
                 <th className={`${th} text-left`}>Period</th>
                 <th className={`${th} text-right`}>Records</th>
@@ -151,24 +152,24 @@ export function ProductionSummaryView({ summary, rangeLabel }: { summary: Produc
                 <th className={`${th} text-right`}>Materials</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100">
               {periods.map((p) => (
                 <tr key={p.key}>
-                  <td className="whitespace-nowrap px-3 py-2.5 font-medium text-gray-900">{p.label}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 font-medium text-slate-900">{p.label}</td>
                   {periodCells(p)}
                 </tr>
               ))}
             </tbody>
-            <tfoot className="border-t-2 border-gray-200 bg-gray-50">
+            <tfoot className="border-t-2 border-slate-200 bg-slate-50">
               <tr>
-                <td className="px-3 py-2.5 font-semibold text-gray-900">Total</td>
+                <td className="px-3 py-2.5 font-semibold text-slate-900">Total</td>
                 {periodCells(totals, true)}
               </tr>
             </tfoot>
           </table>
         </div>
         {totals.recordsWithoutSlabs > 0 && (
-          <p className="mt-2 text-xs text-gray-500">
+          <p className="mt-2 text-xs text-slate-500">
             {totals.recordsWithoutSlabs} record{totals.recordsWithoutSlabs === 1 ? " was" : "s were"} saved before slab details were added
             and {totals.recordsWithoutSlabs === 1 ? "is" : "are"} not in Total Slabs (— : no slab details in that period; * : some missing).
           </p>
@@ -176,10 +177,10 @@ export function ProductionSummaryView({ summary, rangeLabel }: { summary: Produc
       </section>
 
       <section className="card p-5">
-        <h3 className="mb-3 text-sm font-semibold text-gray-800">Mixer-wise Production</h3>
-        <div className="overflow-x-auto rounded-lg border border-gray-200">
+        <h3 className="section-title mb-4">Mixer-wise Production</h3>
+        <div className="overflow-x-auto rounded-lg border border-slate-200">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
+            <thead className="border-b border-slate-200 bg-slate-50/80">
               <tr>
                 <th className={`${th} text-left`}>Mixer</th>
                 <th className={`${th} text-right`}>Records Used In</th>
@@ -190,9 +191,9 @@ export function ProductionSummaryView({ summary, rangeLabel }: { summary: Produc
                 <th className={`${th} text-right`}>Materials Consumed</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100">
               {mixers.map((m) => (
-                <tr key={m.label} className={m.records === 0 ? "text-gray-400" : ""}>
+                <tr key={m.label} className={m.records === 0 ? "text-slate-400" : ""}>
                   <td className="px-3 py-2.5 font-semibold">{m.label}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums">{m.records}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums">{m.cycles}</td>
@@ -208,7 +209,7 @@ export function ProductionSummaryView({ summary, rangeLabel }: { summary: Produc
       </section>
 
       <section className="card p-5">
-        <h3 className="mb-3 text-sm font-semibold text-gray-800">Cycle-change Summary</h3>
+        <h3 className="section-title mb-4">Cycle-change Summary</h3>
         <DataTable
           rows={changes}
           columns={changeColumns}
@@ -226,13 +227,13 @@ export function ProductionSummaryView({ summary, rangeLabel }: { summary: Produc
 function TotalsTable({ title, rows }: { title: string; rows: { name: string; kg: number; records: number }[] }) {
   return (
     <section className="card p-5">
-      <h3 className="mb-3 text-sm font-semibold text-gray-800">{title}</h3>
+      <h3 className="section-title mb-4">{title}</h3>
       {rows.length === 0 ? (
         <Empty text="Nothing consumed in this period." />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-gray-200">
+        <div className="overflow-x-auto rounded-lg border border-slate-200">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
+            <thead className="border-b border-slate-200 bg-slate-50/80">
               <tr>
                 <th className={`${th} text-left`}>Name</th>
                 <th className={`${th} text-right`}>Records</th>
@@ -241,14 +242,14 @@ function TotalsTable({ title, rows }: { title: string; rows: { name: string; kg:
                 <th className={`${th} text-right`}>Cost</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100">
               {rows.map((r) => (
                 <tr key={r.name}>
-                  <td className="px-3 py-2.5 font-medium text-gray-900">{r.name}</td>
+                  <td className="px-3 py-2.5 font-medium text-slate-900">{r.name}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums">{r.records}</td>
                   <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{kg(r.kg)}</td>
-                  <td className="px-3 py-2.5 text-right text-gray-400">—</td>
-                  <td className="px-3 py-2.5 text-right text-gray-400">—</td>
+                  <td className="px-3 py-2.5 text-right text-slate-400">—</td>
+                  <td className="px-3 py-2.5 text-right text-slate-400">—</td>
                 </tr>
               ))}
             </tbody>
@@ -278,9 +279,9 @@ export function ConsumptionView({ report, rangeLabel }: { report: ConsumptionRep
       sort: (r) => r.slabs?.total ?? -1,
       className: "whitespace-nowrap tabular-nums",
     },
-    { key: "pigments", header: "Pigments/Colors (kg)", render: (r) => list(r.pigments), className: "min-w-[200px] text-gray-700" },
+    { key: "pigments", header: "Pigments/Colors (kg)", render: (r) => list(r.pigments), className: "min-w-[200px] text-slate-700" },
     { key: "pigKg", header: "Pigment Total", align: "right", render: (r) => kg(r.pigmentKg), sort: (r) => r.pigmentKg },
-    { key: "materials", header: "Materials (kg)", render: (r) => list(r.materials), className: "min-w-[200px] text-gray-700" },
+    { key: "materials", header: "Materials (kg)", render: (r) => list(r.materials), className: "min-w-[200px] text-slate-700" },
     { key: "matKg", header: "Materials Total", align: "right", render: (r) => kg(r.materialKg), sort: (r) => r.materialKg },
   ];
 
@@ -290,11 +291,11 @@ export function ConsumptionView({ report, rangeLabel }: { report: ConsumptionRep
         <Stat label="Production Records" value={report.rows.length} />
         <Stat label="Pigment Consumed" value={kg(report.pigmentKg)} />
         <Stat label="Materials Consumed" value={kg(report.materialKg)} />
-        <Stat label="Total Cost" value={<span className="text-gray-400">—</span>} />
+        <Stat label="Total Cost" value={<span className="text-slate-400">—</span>} />
       </div>
 
       <section className="card p-5">
-        <h3 className="mb-3 text-sm font-semibold text-gray-800">Production-wise Consumption</h3>
+        <h3 className="section-title mb-4">Production-wise Consumption</h3>
         <DataTable
           rows={report.rows}
           columns={columns}

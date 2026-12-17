@@ -60,19 +60,19 @@ export function DataTable<T extends { id: string }>({
 
   if (rows.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-gray-300 px-4 py-12 text-center">
-        <SearchX className="h-8 w-8 text-gray-300" aria-hidden />
-        <p className="text-sm text-gray-500">{emptyText}</p>
+      <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-slate-300 px-4 py-12 text-center">
+        <SearchX className="h-8 w-8 text-slate-300" aria-hidden />
+        <p className="text-sm text-slate-500">{emptyText}</p>
       </div>
     );
   }
 
   return (
     <div>
-      {caption && <p className="mb-2 text-xs text-gray-500">{caption}</p>}
-      <div className="overflow-x-auto rounded-lg border border-gray-200">
+      {caption && <p className="mb-2 text-xs text-slate-500">{caption}</p>}
+      <div className="overflow-x-auto rounded-lg border border-slate-200">
         <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-600">
+          <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
             <tr>
               {columns.map((c) => {
                 const active = sort?.key === c.key;
@@ -100,7 +100,7 @@ export function DataTable<T extends { id: string }>({
               })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-slate-100">
             {current.map((row) => (
               <tr
                 key={row.id}
@@ -120,10 +120,10 @@ export function DataTable<T extends { id: string }>({
         </table>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
         <span>
-          Showing <span className="font-medium text-gray-900">{page * pageSize + 1}–{Math.min(sorted.length, (page + 1) * pageSize)}</span> of{" "}
-          <span className="font-medium text-gray-900">{sorted.length}</span>
+          Showing <span className="font-medium text-slate-900">{page * pageSize + 1}–{Math.min(sorted.length, (page + 1) * pageSize)}</span> of{" "}
+          <span className="font-medium text-slate-900">{sorted.length}</span>
         </span>
         <div className="flex items-center gap-3">
           <label className="flex items-center gap-2">

@@ -152,7 +152,7 @@ export function FormulaForm({
 
       {/* 1. Basic fields */}
       <section className="card p-5">
-        <h2 className="mb-4 text-base font-semibold text-pacific-dark">Basic Fields</h2>
+        <h2 className="section-title mb-4">Basic Fields</h2>
         <div className="grid gap-4 sm:max-w-2xl sm:grid-cols-2">
           <div>
             <label htmlFor="serialNo" className="field-label">S.No.</label>
@@ -185,14 +185,14 @@ export function FormulaForm({
       </section>
 
       {!formulaType ? (
-        <div className="card border-dashed px-6 py-10 text-center text-sm text-gray-500">
-          Select a <span className="font-semibold text-gray-700">Formula Type</span> above to open the formula form.
+        <div className="card border-dashed px-6 py-10 text-center text-sm text-slate-500">
+          Select a <span className="font-semibold text-slate-700">Formula Type</span> above to open the formula form.
         </div>
       ) : (
         <>
           {/* 2. Formula details */}
           <section className="card p-5">
-            <h2 className="mb-4 text-base font-semibold text-pacific-dark">Formula Details</h2>
+            <h2 className="section-title mb-4">Formula Details</h2>
             <div className="max-w-md">
               <label htmlFor="name" className="field-label">Formula Name</label>
               <input
@@ -208,10 +208,10 @@ export function FormulaForm({
             </div>
 
             <div className="mt-6">
-              <h3 className="mb-2 text-sm font-semibold text-gray-800">Materials / Colors Used</h3>
-              <div className="overflow-x-auto rounded-lg border border-gray-200">
+              <h3 className="mb-2 text-sm font-semibold text-slate-800">Materials / Colors Used</h3>
+              <div className="overflow-x-auto rounded-lg border border-slate-200">
                 <table className="w-full min-w-[640px] text-sm">
-                  <thead className="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                  <thead className="border-b border-slate-200 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
                     <tr>
                       <th className="w-16 px-3 py-2">S.No.</th>
                       <th className="px-3 py-2">Material/Color Name</th>
@@ -220,12 +220,12 @@ export function FormulaForm({
                       <th className="w-12 px-3 py-2"><span className="sr-only">Remove</span></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-slate-100">
                     {fields.map((field, index) => {
                       const rowErrors = errors.items?.[index];
                       return (
                         <tr key={field.id} className="align-top">
-                          <td className="px-3 pt-4 font-medium text-gray-700">{index + 1}</td>
+                          <td className="px-3 pt-4 font-medium text-slate-700">{index + 1}</td>
                           <td className="px-3 py-2">
                             <Controller
                               control={control}
@@ -272,7 +272,7 @@ export function FormulaForm({
                               <button
                                 type="button"
                                 onClick={() => remove(index)}
-                                className="rounded-md p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600"
+                                className="rounded-md p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
                                 aria-label={`Remove row ${index + 1}`}
                                 title="Remove row"
                               >
@@ -296,7 +296,7 @@ export function FormulaForm({
 
           {/* 3. Mixing time */}
           <section className="card p-5">
-            <h2 className="mb-4 text-base font-semibold text-pacific-dark">Mixing Time</h2>
+            <h2 className="section-title mb-4">Mixing Time</h2>
             <div className="flex flex-wrap items-start gap-4">
               <div className="w-36">
                 <label htmlFor="mixingHours" className="field-label">Hours</label>
@@ -344,7 +344,7 @@ export function FormulaForm({
                     aria-invalid={!!errors.totalQuantityRequired || undefined}
                     {...register("totalQuantityRequired")}
                   />
-                  <span className="text-sm text-gray-600">kg</span>
+                  <span className="text-sm text-slate-600">kg</span>
                 </div>
                 {errors.totalQuantityRequired && (
                   <p className="field-error">{errors.totalQuantityRequired.message}</p>

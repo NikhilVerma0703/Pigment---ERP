@@ -34,7 +34,7 @@ export function MixerSection({
         <h2 className="text-lg font-bold tracking-wide text-white">{label}</h2>
         {copySources.length > 0 && onCopyFrom && (
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Copy all details into ${label}`}>
-            <span className="text-xs font-semibold uppercase tracking-wide text-brand-100">Copy All Details From</span>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-brand-100">Copy All Details From</span>
             {copySources.map((s) => (
               <button
                 key={s.index}
@@ -52,12 +52,12 @@ export function MixerSection({
       </header>
       <div className="space-y-8 p-5">
         <div>
-          <h3 className="mb-3 text-sm font-semibold text-gray-800">A. Pigment/Color Details</h3>
+          <h3 className="mb-3 text-sm font-semibold text-slate-800">A. Pigment/Color Details</h3>
           <PigmentTable name={`mixers.${index}.pigments`} suggestions={pigmentSuggestions} label={label} />
           <CycleChanges index={index} label={label} pigmentSuggestions={pigmentSuggestions} />
         </div>
         <div>
-          <h3 className="mb-3 text-sm font-semibold text-gray-800">B. Materials Consumption</h3>
+          <h3 className="mb-3 text-sm font-semibold text-slate-800">B. Materials Consumption</h3>
           <MaterialsConsumption index={index} label={label} suggestions={materialSuggestions} />
         </div>
       </div>
@@ -135,7 +135,7 @@ function CycleChanges({
   const countError = get(errors, `${base}.changeCount`)?.message as string | undefined;
 
   return (
-    <div className="mt-5 rounded-lg border border-gray-200 bg-gray-50/60 p-4">
+    <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50/60 p-4">
       <div className="flex flex-wrap items-start gap-4">
         <div className="w-44">
           <label className="field-label" htmlFor={`${base}-cycleTimeChanged`}>Cycle Time Changed</label>
@@ -178,7 +178,7 @@ function CycleChanges({
           {fields.map((field, ci) => {
             const errs = get(errors, `${base}.changes.${ci}`);
             return (
-              <div key={field.id} className="rounded-lg border border-gray-200 bg-white p-4">
+              <div key={field.id} className="rounded-lg border border-slate-200 bg-white p-4">
                 <div className="mb-3 flex flex-wrap items-end gap-4">
                   <div className="mr-2 self-center text-sm font-semibold text-brand-700">{ordinal(ci)}</div>
                   <div className="w-32">

@@ -69,7 +69,7 @@ export function EditDeleteButtons({
     <div className="flex items-center justify-end gap-1">
       <Link
         href={href(`edit=${encodeURIComponent(id)}`)}
-        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-100"
+        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
         aria-label={`Edit ${label}`}
         title="Edit"
       >

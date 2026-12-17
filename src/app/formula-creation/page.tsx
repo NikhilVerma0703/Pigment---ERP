@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FlaskConical } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FormulaForm } from "@/components/formula/FormulaForm";
 import { FormulaEntries } from "@/components/formula/FormulaEntries";
@@ -29,7 +30,7 @@ export default async function FormulaCreationPage({
 
   return (
     <>
-      <PageHeader title="Formula Creation" />
+      <PageHeader icon={FlaskConical} title="Formula Creation" />
       {view.edit && !editing && (
         <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           That formula no longer exists, so a new formula is shown instead.

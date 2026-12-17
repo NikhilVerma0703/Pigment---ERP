@@ -19,19 +19,19 @@ export function RecentProductionTable({ rows, editingId }: { rows: RecentProduct
 
   if (rows.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-gray-300 px-4 py-10 text-center">
-        <Inbox className="h-8 w-8 text-gray-300" aria-hidden />
-        <p className="text-sm text-gray-500">No production records yet. Saved records appear here.</p>
+      <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-slate-300 px-4 py-10 text-center">
+        <Inbox className="h-8 w-8 text-slate-300" aria-hidden />
+        <p className="text-sm text-slate-500">No production records yet. Saved records appear here.</p>
       </div>
     );
   }
 
-  const th = "whitespace-nowrap px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600";
+  const th = "whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500";
   return (
     <>
-      <div className="overflow-x-auto rounded-lg border border-gray-200">
+      <div className="overflow-x-auto rounded-lg border border-slate-200">
         <table className="w-full min-w-[960px] text-sm">
-          <thead className="bg-gray-50">
+          <thead className="border-b border-slate-200 bg-slate-50/80">
             <tr>
               <th className={th}>Date</th>
               <th className={th}>S.No.</th>
@@ -41,12 +41,12 @@ export function RecentProductionTable({ rows, editingId }: { rows: RecentProduct
               <th className={`${th} text-right`}>Total Cycles</th>
               <th className={`${th} text-right`}>Mixers Used</th>
               <th className={th}>Review</th>
-              <th className={`${th} text-right`}>Action</th>
+              <th className={`${th} sticky-action text-right`}>Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-slate-100">
             {rows.map((r) => (
-              <tr key={r.id} className={r.id === editingId ? "bg-amber-50" : "hover:bg-gray-50"}>
+              <tr key={r.id} className={r.id === editingId ? "bg-amber-50" : "bg-white hover:bg-slate-50"}>
                 <td className="whitespace-nowrap px-3 py-2.5">{format(parseISO(r.date), "dd MMM yyyy")}</td>
                 <td className="px-3 py-2.5 tabular-nums">{r.serialNo}</td>
                 <td className="px-3 py-2.5">
@@ -61,11 +61,11 @@ export function RecentProductionTable({ rows, editingId }: { rows: RecentProduct
                 <td className="px-3 py-2.5">{r.locNumber}</td>
                 <td className="px-3 py-2.5">{r.designName}</td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{r.totalCycles}</td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">{r.mixersUsed}{r.roymixUsed && <span className="text-gray-500"> + Roymix</span>}</td>
+                <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">{r.mixersUsed}{r.roymixUsed && <span className="text-slate-500"> + Roymix</span>}</td>
                 <td className="px-2 py-1.5">
                   <ReviewButton onClick={() => setTarget({ type: "production", id: r.id })} label={`batch ${r.batchNumber}`} />
                 </td>
-                <td className="px-2 py-1.5">
+                <td className="sticky-action px-2 py-1.5">
                   <EditDeleteButtons
                     id={r.id}
                     label={`Production record ${r.batchNumber} (S.No. ${r.serialNo})`}

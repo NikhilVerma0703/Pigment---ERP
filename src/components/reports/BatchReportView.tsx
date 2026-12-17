@@ -82,7 +82,7 @@ export function BatchReportView({
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white p-2 print:overflow-visible print:border-0 print:p-0">
+      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white p-2 print:overflow-visible print:border-0 print:p-0">
         <table
           aria-label={`Batch Details Report — ${r.batchNumber}`}
           className="w-full table-fixed border-collapse leading-tight"

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
-import { Download, Factory, Scale } from "lucide-react";
+import { Download, Factory, FileDown, Scale } from "lucide-react";
 import { BatchSearch } from "@/components/dashboard/BatchSearch";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { BatchReportView } from "@/components/reports/BatchReportView";
@@ -12,7 +12,6 @@ import { getBatchOptions } from "@/lib/dashboard/queries";
 import { buildBatchReport } from "@/lib/reports/batch";
 import { getConsumptionReport, getProductionSummary } from "@/lib/reports/queries";
 import { getProductionDetail } from "@/lib/search/queries";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Reports and Downloads" };
 
@@ -59,14 +58,14 @@ export default async function ReportsPage({
       <>
         <DownloadForm months={monthOptions()} />
         <section className="card p-5" aria-labelledby="batch-report-heading">
-          <h2 id="batch-report-heading" className="mb-4 text-base font-semibold text-pacific-dark">
+          <h2 id="batch-report-heading" className="section-title mb-4">
             Batch Details Report{batchReport ? ` — ${batchReport.batchNumber}` : ""}
           </h2>
           <BatchSearch options={batchOptions} selectedId={batchReport?.id} />
           {batchReport ? (
             <BatchReportView report={batchReport} scrollIntoView />
           ) : (
-            <p className="rounded-lg border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500">
+            <p className="empty-state">
               {batchId ? "That batch no longer exists." : "Search a Batch Number above to see its report and download it as Excel or PDF."}
             </p>
           )}
@@ -77,9 +76,9 @@ export default async function ReportsPage({
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Reports and Downloads" />
+      <PageHeader icon={FileDown} title="Reports and Downloads" />
 
-      <nav className="flex flex-wrap gap-2" aria-label="Report sections">
+      <nav className="tab-bar" aria-label="Report sections">
         {REPORT_TABS.map((t, i) => {
           const Icon = TAB_ICONS[t.value];
           const active = t.value === tab;
@@ -88,10 +87,7 @@ export default async function ReportsPage({
               key={t.value}
               href={`/reports?tab=${t.value}`}
               aria-current={active ? "page" : undefined}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition",
-                active ? "border-brand bg-brand text-white shadow-sm" : "border-gray-300 bg-white text-gray-700 hover:border-brand-300 hover:bg-brand-50",
-              )}
+              className="tab"
             >
               <Icon className="h-4 w-4" aria-hidden />
               {i + 1}. {t.label}

@@ -57,7 +57,7 @@ export function StockActions({ pigmentId, name }: { pigmentId: string; name: str
       </button>
       <Link
         href={`/searching?tab=pigments&pigment=${encodeURIComponent(name)}`}
-        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-100"
+        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100"
         aria-label={`Stock history of ${name}`}
       >
         <History className="h-3.5 w-3.5" /> History
@@ -74,15 +74,15 @@ export function StockActions({ pigmentId, name }: { pigmentId: string; name: str
             role="dialog"
             aria-modal="true"
             aria-label={`Adjust stock of ${name}`}
-            className="w-full max-w-sm rounded-card border border-gray-200 bg-white p-4 text-left shadow-xl"
+            className="w-full max-w-sm rounded-card border border-slate-200 bg-white p-4 text-left shadow-xl"
           >
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-sm font-semibold text-gray-900">Adjust {name}</span>
-              <button type="button" onClick={() => setOpen(false)} className="rounded p-1 text-gray-400 hover:bg-gray-100" aria-label="Close">
+              <span className="text-sm font-semibold text-slate-900">Adjust {name}</span>
+              <button type="button" onClick={() => setOpen(false)} className="rounded p-1 text-slate-400 hover:bg-slate-100" aria-label="Close">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="mb-2 grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-0.5 text-xs font-semibold">
+            <div className="mb-2 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-0.5 text-xs font-semibold">
               {(["add", "remove"] as const).map((d) => (
                 <button
                   key={d}
@@ -90,14 +90,14 @@ export function StockActions({ pigmentId, name }: { pigmentId: string; name: str
                   onClick={() => setDirection(d)}
                   className={cn(
                     "rounded-md py-1.5 transition",
-                    direction === d ? (d === "add" ? "bg-emerald-600 text-white" : "bg-red-600 text-white") : "text-gray-600",
+                    direction === d ? (d === "add" ? "bg-emerald-600 text-white" : "bg-red-600 text-white") : "text-slate-600",
                   )}
                 >
                   {d === "add" ? "+ Add stock" : "− Remove stock"}
                 </button>
               ))}
             </div>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-slate-500">
               {direction === "add"
                 ? "Counts as a Manual Addition to Total Stock."
                 : "Counts as Manual Consumption. Pigment Packing use is deducted automatically; do not enter it here."}

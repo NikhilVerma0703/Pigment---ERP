@@ -18,7 +18,7 @@ export function SlabMatches({ slab, records, back }: { slab: number; records: Pr
   const shown = records.slice(0, MAX_SHOWN);
   return (
     <div className="space-y-6">
-      <h2 className="text-base font-semibold text-pacific-dark">
+      <h2 className="section-title">
         Complete production record{records.length === 1 ? "" : "s"} for Slab Number {slab}
       </h2>
       {shown.map((p) => (
@@ -26,10 +26,10 @@ export function SlabMatches({ slab, records, back }: { slab: number; records: Pr
           <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-brand-100 bg-brand-50/70 px-4 py-3">
             <div className="min-w-0">
               <div className="font-bold text-brand-800">
-                Batch {p.batchNumber} <span className="font-normal text-gray-500">· S.No. {p.serialNo}</span>
+                Batch {p.batchNumber} <span className="font-normal text-slate-500">· S.No. {p.serialNo}</span>
               </div>
               {p.slabs && (
-                <p className="text-sm text-gray-700">
+                <p className="text-sm text-slate-700">
                   Slab {slab} is slab {slab - p.slabs.start + 1} of {p.slabs.printed} printed ({p.slabs.start} – {p.slabs.stop})
                 </p>
               )}
@@ -49,7 +49,7 @@ export function SlabMatches({ slab, records, back }: { slab: number; records: Pr
         </article>
       ))}
       {records.length > shown.length && (
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-slate-500">
           Showing the first {shown.length} of {records.length} records in full; the table above lists them all.
         </p>
       )}

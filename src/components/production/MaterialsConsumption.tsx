@@ -113,7 +113,7 @@ function MaterialBlock({
   const isOther = spec.category === "OTHER";
   const title = isOther ? "Others" : spec.label;
   const nameLabel = isOther ? "Material Name" : `${spec.label} Name`;
-  const th = "whitespace-nowrap px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600";
+  const th = "whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500";
   const path = (i: number, field: keyof MaterialRowInput) => `${base}.${i}.${field}` as Path;
   const err = (i: number, field: keyof MaterialRowInput) => get(errors, `${base}.${i}.${field}`)?.message as string | undefined;
   const aria = (i: number, what: string) => `${mixerLabel} ${title} ${what} for entry ${rows.findIndex((r) => r.i === i) + 1}`;
@@ -142,15 +142,15 @@ function MaterialBlock({
   );
 
   return (
-    <div className="rounded-lg border border-gray-200">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-gray-50 px-3 py-2">
+    <div className="rounded-lg border border-slate-200">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2">
         <div className="flex items-baseline gap-3">
-          <span className="text-sm font-semibold text-gray-900">{no}. {title}</span>
-          {spec.percent && <span className="text-xs text-gray-500">% of resin ({formatQty(resin)} kg)</span>}
+          <span className="text-sm font-semibold text-slate-900">{no}. {title}</span>
+          {spec.percent && <span className="text-xs text-slate-500">% of resin ({formatQty(resin)} kg)</span>}
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-gray-600">
-            Total: <span className="font-semibold tabular-nums text-gray-900">{formatQty(totalKg)} kg</span>
+          <span className="text-xs text-slate-600">
+            Total: <span className="font-semibold tabular-nums text-slate-900">{formatQty(totalKg)} kg</span>
           </span>
           <button type="button" onClick={onAdd} className="btn-secondary px-2.5 py-1 text-xs">
             <Plus className="h-3.5 w-3.5" /> Add {isOther ? "Other Material" : spec.label}
@@ -158,7 +158,7 @@ function MaterialBlock({
         </div>
       </div>
       {rows.length === 0 ? (
-        <p className="px-3 py-3 text-xs text-gray-400">No entries.</p>
+        <p className="px-3 py-3 text-xs text-slate-400">No entries.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] text-sm">
@@ -174,13 +174,13 @@ function MaterialBlock({
                 <th className="w-10" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100">
               {rows.map(({ id, i }, n) => {
                 const e = entries[i];
                 const calculated = spec.percent && e ? percentQuantity(e.percent, e.unit, resin) : null;
                 return (
                   <tr key={id} className="align-top">
-                    <td className="px-3 pt-4 text-gray-600">{n + 1}</td>
+                    <td className="px-3 pt-4 text-slate-600">{n + 1}</td>
                     {spec.sizes && (
                       <td className="px-3 py-2">
                         <SizeField
@@ -211,7 +211,7 @@ function MaterialBlock({
                             aria-invalid={!!err(i, "percent") || undefined}
                             {...register(path(i, "percent"))}
                           />
-                          <span className="text-sm text-gray-500">%</span>
+                          <span className="text-sm text-slate-500">%</span>
                         </div>
                         {err(i, "percent") && <p className="field-error">{err(i, "percent")}</p>}
                       </td>
@@ -226,11 +226,11 @@ function MaterialBlock({
                     <td className="px-3 py-2">
                       {spec.percent ? (
                         <div
-                          className="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-3 py-2 text-right tabular-nums text-gray-900"
+                          className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-right tabular-nums text-slate-900"
                           aria-label={aria(i, "calculated quantity")}
                           title={`${e?.percent || 0}% × ${formatQty(resin)} kg resin`}
                         >
-                          {calculated === null ? <span className="text-gray-400">auto</span> : formatQty(calculated)}
+                          {calculated === null ? <span className="text-slate-400">auto</span> : formatQty(calculated)}
                         </div>
                       ) : (
                         <>
@@ -252,7 +252,7 @@ function MaterialBlock({
                       <button
                         type="button"
                         onClick={() => onRemove(i)}
-                        className="rounded-md p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600"
+                        className="rounded-md p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
                         aria-label={`Remove ${aria(i, "entry")}`}
                         title="Remove entry"
                       >

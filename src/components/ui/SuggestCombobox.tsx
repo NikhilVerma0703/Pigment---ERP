@@ -59,8 +59,8 @@ function inputVisible(el: HTMLElement, r: DOMRect, view: ReturnType<typeof visib
 const KINDS: Record<SuggestionKind, { label: string; icon: LucideIcon; icon_cls: string; badge_cls: string; order: number }> = {
   formula: { label: "Formula", icon: FlaskConical, icon_cls: "text-brand-500", badge_cls: "bg-brand-100 text-brand-700", order: 0 },
   color: { label: "Color", icon: Palette, icon_cls: "text-amber-500", badge_cls: "bg-amber-50 text-amber-700", order: 1 },
-  material: { label: "Material", icon: Droplet, icon_cls: "text-gray-400", badge_cls: "bg-gray-100 text-gray-600", order: 2 },
-  value: { label: "", icon: History, icon_cls: "text-gray-400", badge_cls: "", order: 3 },
+  material: { label: "Material", icon: Droplet, icon_cls: "text-slate-400", badge_cls: "bg-slate-100 text-slate-600", order: 2 },
+  value: { label: "", icon: History, icon_cls: "text-slate-400", badge_cls: "", order: 3 },
 };
 
 interface Props {
@@ -270,7 +270,7 @@ export const SuggestCombobox = forwardRef<HTMLInputElement, Props>(function Sugg
           // Position, size and scrolling are inline, so no stylesheet rule can
           // override them; the classes only style the list.
           style={listStyle(rect)}
-          className="m-0 list-none rounded-lg border border-gray-200 bg-white py-1 text-left text-sm shadow-lg"
+          className="m-0 list-none rounded-lg border border-slate-200 bg-white py-1 text-left text-sm shadow-lg"
           // Keep focus in the input while clicking an option.
           onMouseDown={(e) => e.preventDefault()}
         >
@@ -286,7 +286,7 @@ export const SuggestCombobox = forwardRef<HTMLInputElement, Props>(function Sugg
                 onClick={() => choose(s)}
                 className={cn(
                   "flex cursor-pointer items-center justify-between gap-3 px-3 py-2 [@media(pointer:coarse)]:min-h-[44px]",
-                  i === active ? "bg-brand-50 text-brand-800" : "text-gray-800",
+                  i === active ? "bg-brand-50 text-brand-800" : "text-slate-800",
                 )}
               >
                 <span className="flex min-w-0 items-center gap-2">
@@ -307,12 +307,12 @@ export const SuggestCombobox = forwardRef<HTMLInputElement, Props>(function Sugg
             );
           })}
           {noMatchLabel !== undefined ? (
-            matches.length === 0 && <li className="px-3 py-2 text-gray-500">{noMatchLabel}</li>
+            matches.length === 0 && <li className="px-3 py-2 text-slate-500">{noMatchLabel}</li>
           ) : key !== "" && !exact && (
-            <li className="flex items-center gap-2 border-t border-gray-100 px-3 py-2 text-gray-600">
+            <li className="flex items-center gap-2 border-t border-slate-100 px-3 py-2 text-slate-600">
               <Plus className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
               <span>
-                {newLabel}: <span className="font-medium text-gray-900">{value.trim()}</span>
+                {newLabel}: <span className="font-medium text-slate-900">{value.trim()}</span>
               </span>
             </li>
           )}

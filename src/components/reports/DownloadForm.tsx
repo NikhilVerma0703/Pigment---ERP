@@ -77,7 +77,7 @@ export function DownloadForm({ months }: { months: { value: string; label: strin
               key={p.value}
               className={cn(
                 "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition",
-                period === p.value ? "border-brand bg-brand-50 text-brand-800" : "border-gray-300 text-gray-700 hover:bg-gray-50",
+                period === p.value ? "border-brand bg-brand-50 text-brand-800" : "border-slate-300 text-slate-700 hover:bg-slate-50",
               )}
             >
               <input type="radio" name="period" value={p.value} checked={period === p.value} onChange={() => setPeriod(p.value)} className="accent-brand" />
@@ -89,7 +89,7 @@ export function DownloadForm({ months }: { months: { value: string; label: strin
         {period === "custom" && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <input type="date" aria-label="From date" className="field-input w-auto" value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
-            <span className="text-sm text-gray-500">to</span>
+            <span className="text-sm text-slate-500">to</span>
             <input type="date" aria-label="To date" className="field-input w-auto" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} />
           </div>
         )}

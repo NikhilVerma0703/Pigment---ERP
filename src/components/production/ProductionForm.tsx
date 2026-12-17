@@ -15,13 +15,14 @@ import {
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
-import { Loader2, RotateCcw, Save } from "lucide-react";
+import { Loader2, Package, RotateCcw, Save } from "lucide-react";
 import { toast } from "sonner";
 import { saveProduction } from "@/app/pigment-packing/actions";
 import { emptyPigment } from "@/components/production/PigmentTable";
 import { MixerDivider, MixerSection } from "@/components/production/MixerSection";
 import { defaultMaterials } from "@/components/production/MaterialsConsumption";
 import { EditBanner } from "@/components/ui/EditBanner";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { SuggestCombobox } from "@/components/ui/SuggestCombobox";
 import { usePigmentNames } from "@/components/formula/useFormulaNames";
 import { MAX_REGULAR_MIXERS, MIXER_SLOTS, ROYMIX_INDEX, ROYMIX_LABEL } from "@/lib/production/constants";
@@ -227,10 +228,7 @@ export function ProductionForm({
         className="mx-auto max-w-5xl space-y-6"
         noValidate
       >
-        <div className="text-center">
-          <h1 className="text-2xl font-bold tracking-tight text-pacific-dark md:text-3xl">Daily Production</h1>
-          <p className="mt-1 text-sm text-gray-600">Pigment Packing Details</p>
-        </div>
+        <PageHeader icon={Package} title="Daily Production" description="Pigment Packing Details" />
 
         {editing && (
           <EditBanner label={`batch ${editing.batchNumber} (S.No. ${editing.serialNo})`} cancelHref="/pigment-packing" />
@@ -238,7 +236,7 @@ export function ProductionForm({
 
         {/* 1. Basic production details */}
         <section className="card p-5">
-          <h2 className="mb-4 text-base font-semibold text-pacific-dark">Basic Production Details</h2>
+          <h2 className="section-title mb-4">Basic Production Details</h2>
           {/* Row 1: Date, Batch Number, LOC Number, Production Name/Design Name */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
@@ -309,8 +307,8 @@ export function ProductionForm({
           </div>
 
           {/* Row 3: Slab Number Details */}
-          <div className="mt-6 border-t border-gray-100 pt-5" role="group" aria-labelledby="slab-details-heading">
-            <h3 id="slab-details-heading" className="mb-4 text-left text-sm font-semibold text-gray-800">Slab Number Details</h3>
+          <div className="mt-6 border-t border-slate-100 pt-5" role="group" aria-labelledby="slab-details-heading">
+            <h3 id="slab-details-heading" className="mb-4 text-left text-sm font-semibold text-slate-800">Slab Number Details</h3>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {SLAB_FIELDS.map((f) => (
                 <div key={f.name}>
@@ -346,12 +344,12 @@ export function ProductionForm({
                   type="text"
                   readOnly
                   tabIndex={-1}
-                  className="field-input cursor-default bg-gray-50 font-semibold tabular-nums text-brand-800 focus:ring-0"
+                  className="field-input cursor-default bg-slate-50 font-semibold tabular-nums text-brand-800 focus:ring-0"
                   value={slabs ? String(slabs.total) : ""}
                   placeholder="Calculated"
                   aria-describedby="totalSlabs-hint"
                 />
-                <p id="totalSlabs-hint" className="mt-1 text-xs text-gray-500" aria-live="polite">
+                <p id="totalSlabs-hint" className="mt-1 text-xs text-slate-500" aria-live="polite">
                   {slabs
                     ? `${slabs.printed} printed (${slabs.stop} − ${slabs.start} + 1) + ${slabs.notPrinted} not printed`
                     : "Printed (Stop − Start + 1) + Not Printed"}
@@ -361,9 +359,9 @@ export function ProductionForm({
           </div>
 
           {/* Row 4: Cycle and Vein Details (all optional) */}
-          <div className="mt-6 border-t border-gray-100 pt-5" role="group" aria-labelledby="cycle-vein-heading">
-            <h3 id="cycle-vein-heading" className="mb-4 text-left text-sm font-semibold text-gray-800">
-              Cycle and Vein Details <span className="font-normal text-gray-500">(optional)</span>
+          <div className="mt-6 border-t border-slate-100 pt-5" role="group" aria-labelledby="cycle-vein-heading">
+            <h3 id="cycle-vein-heading" className="mb-4 text-left text-sm font-semibold text-slate-800">
+              Cycle and Vein Details <span className="font-normal text-slate-500">(optional)</span>
             </h3>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {CYCLE_FIELDS.map((f) => (
@@ -401,13 +399,13 @@ export function ProductionForm({
 
         {/* 2. Mixers */}
         {slots.length === 0 ? (
-          <div className="card border-dashed px-6 py-10 text-center text-sm text-gray-500">
+          <div className="card border-dashed px-6 py-10 text-center text-sm text-slate-500">
             {mixersRaw === "" ? (
-              <>Enter the <span className="font-semibold text-gray-700">Number of Mixers Used</span> to open the mixer sections.</>
+              <>Enter the <span className="font-semibold text-slate-700">Number of Mixers Used</span> to open the mixer sections.</>
             ) : !countValid ? (
               <>Number of Mixers Used must be from 0 to {MAX_REGULAR_MIXERS}.</>
             ) : (
-              <>Enter at least 1 mixer, or set <span className="font-semibold text-gray-700">Roymix Used</span> to Yes.</>
+              <>Enter at least 1 mixer, or set <span className="font-semibold text-slate-700">Roymix Used</span> to Yes.</>
             )}
           </div>
         ) : (

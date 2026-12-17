@@ -39,9 +39,9 @@ export function PigmentTable({
 
   return (
     <div>
-      <div className="overflow-x-auto rounded-lg border border-gray-200">
+      <div className="overflow-x-auto rounded-lg border border-slate-200">
         <table className="w-full min-w-[600px] text-sm">
-          <thead className="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+          <thead className="border-b border-slate-200 bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
             <tr>
               <th className="w-16 px-3 py-2">S.No.</th>
               <th className="px-3 py-2">Pigment/Color Used</th>
@@ -50,12 +50,12 @@ export function PigmentTable({
               <th className="w-12 px-3 py-2"><span className="sr-only">Remove</span></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-slate-100">
             {fields.map((field, index) => {
               const rowErrors = get(errors, `${name}.${index}`);
               return (
                 <tr key={field.id} className="align-top">
-                  <td className="px-3 pt-4 font-medium text-gray-700">{index + 1}</td>
+                  <td className="px-3 pt-4 font-medium text-slate-700">{index + 1}</td>
                   <td className="px-3 py-2">
                     <Controller
                       control={control}
@@ -106,7 +106,7 @@ export function PigmentTable({
                       <button
                         type="button"
                         onClick={() => remove(index)}
-                        className="rounded-md p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600"
+                        className="rounded-md p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
                         aria-label={`${label} remove row ${index + 1}`}
                         title="Remove row"
                       >

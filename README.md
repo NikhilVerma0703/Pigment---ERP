@@ -311,6 +311,8 @@ prisma/                     schema.prisma + migrations/
 
 ## Review, Edit and Delete (entries tables)
 
+- The Action column (Edit, Delete) is pinned to the table's right edge (`.sticky-action`), so
+  both stay in view while a wide table scrolls sideways, on every screen size.
 - Review: read-only overview of every saved field (the same detail view as Searching).
 - Edit: `?edit=<id>` reopens the page's form with the record's values; saving calls the same
   save action with the id, which updates that record in place (rows/mixers are replaced) — no
@@ -339,3 +341,22 @@ prisma/                     schema.prisma + migrations/
   (at least 260 px wide, never wider than the screen), and hides while the field is scrolled
   out of view. Picking (click, Enter, arrows, Escape) and the A–Z / formulas-first order are
   unchanged.
+
+## Design system (`src/app/globals.css`, `tailwind.config.ts`)
+
+- One look across every page: Pacific teal (`brand`) on cool neutral greys (Tailwind `slate`),
+  white cards with soft layered shadows (`shadow-card`, `shadow-raised`, `shadow-brand`).
+- Building blocks in `@layer components` (a utility on the same element still wins):
+  `field-label`, `field-input` (hover and focus ring, red when invalid, grey when read-only),
+  `field-error`, `card`, `card-hover` (KPI cards lift slightly), `empty-state`, `section-title`
+  (a short teal bar before each card title), `btn-primary`, `btn-secondary`, `tab-bar` + `tab`
+  (the Searching and Reports section tabs; the active one has `aria-current="page"`),
+  `sticky-action`. Table headers: small uppercase slate labels on a light band.
+- Shell: the sidebar carries the Pacific Surfaces mark on the ERP's dark tile
+  (`public/pacific-mark-white.png`, from Pacific ERP's `logo-white.png`) and shows from laptop
+  width (`lg`, 1024 px) up; phones and tablets get the top bar with the slide-out menu. Pages
+  sit in a centred column up to 1400 px wide.
+- `PageHeader`: the section's icon tile, a "Pigment Department" eyebrow, the title and an optional
+  line below (the date on the Dashboard). Every page uses it, Pigment Packing included.
+- Keyboard focus shows one teal ring everywhere (`:focus-visible`); scroll boxes get thin
+  scrollbars. The Batch Details Report sheet keeps its own colours (it mirrors the plant's sheet).

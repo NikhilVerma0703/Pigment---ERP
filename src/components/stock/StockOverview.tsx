@@ -61,13 +61,13 @@ export function StockTable({ stocks: all, kinds = [] }: { stocks: StockRow[]; ki
             <X className="h-4 w-4" /> Clear
           </button>
         )}
-        <p className="ml-auto text-sm text-gray-500" aria-live="polite">
+        <p className="ml-auto text-sm text-slate-500" aria-live="polite">
           {key ? `Showing ${rows.length} of ${all.length} pigments` : `${all.length} pigments`}
         </p>
       </div>
-    <div className="overflow-x-auto rounded-lg border border-gray-200">
+    <div className="overflow-x-auto rounded-lg border border-slate-200">
       <table className="w-full min-w-[1280px] text-sm">
-        <thead className="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-600">
+        <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
           <tr>
             <th className="w-14 px-3 py-2 text-left">S.No.</th>
             <th className="px-3 py-2 text-left">Pigment/Color</th>
@@ -83,10 +83,10 @@ export function StockTable({ stocks: all, kinds = [] }: { stocks: StockRow[]; ki
             <th className="px-3 py-2 text-right"><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100">
+        <tbody className="divide-y divide-slate-100">
           {rows.length === 0 && (
             <tr>
-              <td colSpan={13} className="px-3 py-8 text-center text-gray-500">
+              <td colSpan={13} className="px-3 py-8 text-center text-slate-500">
                 No pigment/color on the stock list matches &ldquo;{query.trim()}&rdquo;.
               </td>
             </tr>
@@ -95,30 +95,30 @@ export function StockTable({ stocks: all, kinds = [] }: { stocks: StockRow[]; ki
             const short = s.remainingKg < 0;
             return (
               <tr key={s.id}>
-                <td className="px-3 py-2.5 text-gray-600">{no}</td>
+                <td className="px-3 py-2.5 text-slate-600">{no}</td>
                 <td className="px-3 py-2.5">
-                  <span className="font-medium text-gray-900">{s.name}</span>
+                  <span className="font-medium text-slate-900">{s.name}</span>
                 </td>
-                <td className={cn(num, "text-gray-600")}>{kg(s.initialKg)}</td>
-                <td className={cn(num, "text-gray-600")}>{kg(s.manualKg)}</td>
-                <td className={cn(num, "text-gray-600")}>{kg(s.formulaKg)}</td>
+                <td className={cn(num, "text-slate-600")}>{kg(s.initialKg)}</td>
+                <td className={cn(num, "text-slate-600")}>{kg(s.manualKg)}</td>
+                <td className={cn(num, "text-slate-600")}>{kg(s.formulaKg)}</td>
                 <td className={cn(num, "font-medium")}>{kg(s.totalKg)}</td>
-                <td className={cn(num, "text-gray-600")}>{kg(s.productionConsumedKg)}</td>
-                <td className={cn(num, "text-gray-600")}>{kg(s.manualConsumedKg)}</td>
+                <td className={cn(num, "text-slate-600")}>{kg(s.productionConsumedKg)}</td>
+                <td className={cn(num, "text-slate-600")}>{kg(s.manualConsumedKg)}</td>
                 <td className={cn(num, "font-medium")}>{kg(s.consumedKg)}</td>
-                <td className={cn(num, "font-semibold", short ? "text-red-600" : "text-gray-900")}>
+                <td className={cn(num, "font-semibold", short ? "text-red-600" : "text-slate-900")}>
                   {short && <AlertTriangle className="mr-1 inline h-3.5 w-3.5 -translate-y-px" aria-label="Short" />}
                   {kg(s.remainingKg)}
                 </td>
                 <td className="px-3 py-2.5">
                   <div className="flex items-center gap-2">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                       <div
                         className={cn("h-full rounded-full", short ? "bg-red-500" : "bg-brand-500")}
                         style={{ width: `${short ? 100 : pctRemaining(s)}%` }}
                       />
                     </div>
-                    <span className="w-10 text-right text-xs tabular-nums text-gray-600">
+                    <span className="w-10 text-right text-xs tabular-nums text-slate-600">
                       {short ? "0%" : `${Math.round(pctRemaining(s))}%`}
                     </span>
                   </div>
@@ -130,7 +130,7 @@ export function StockTable({ stocks: all, kinds = [] }: { stocks: StockRow[]; ki
             );
           })}
         </tbody>
-        <tfoot className="border-t-2 border-gray-200 bg-gray-50 font-semibold text-gray-900">
+        <tfoot className="border-t-2 border-slate-200 bg-slate-50 font-semibold text-slate-900">
           <tr>
             <td className="px-3 py-2.5" colSpan={2}>Total ({key ? `${stocks.length} of ${all.length}` : stocks.length} pigments)</td>
             <td className={num}>{kg(sum((s) => s.initialKg))}</td>
