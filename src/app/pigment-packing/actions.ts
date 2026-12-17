@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { slotMixer } from "@/lib/production/constants";
+import { toStoredDateTime } from "@/lib/production/cycle-details";
 import { NOT_ON_LIST, pigmentFields, unknownPigmentPaths } from "@/lib/production/formula-pigments";
 import { isPercentCategory, materialSpec, percentQuantity, resinKg } from "@/lib/production/materials";
 import { slabErrors, slabsEntered, slabTotals } from "@/lib/production/slabs";
@@ -45,6 +46,8 @@ export type SaveProductionResult =
  * whole numbers; a blank Number of Slabs Not Printed is 0). Total Number of
  * Slabs is worked out here, never taken from the form. A record saved before
  * slab details existed may be edited with them still blank.
+ *
+ * Cycle and Vein Details are optional; a blank one is stored as null.
  */
 export async function saveProduction(raw: unknown, editId?: string): Promise<SaveProductionResult> {
   if (editId !== undefined && (typeof editId !== "string" || !editId || editId.length > 64)) {
@@ -174,6 +177,10 @@ export async function saveProduction(raw: unknown, editId?: string): Promise<Sav
           stopSlabNo: slabs?.stop ?? null,
           slabsNotPrinted: slabs?.notPrinted ?? null,
           totalSlabs: slabs?.total ?? null,
+          cycleStartAt: toStoredDateTime(input.cycleStartAt),
+          cycleEndAt: toStoredDateTime(input.cycleEndAt),
+          veinRobo: input.veinRobo.trim() || null,
+          veinDistributor: input.veinDistributor.trim() || null,
         };
         const nextSerialNo = async () => {
           const { _max } = await tx.productionRecord.aggregate({ _max: { serialNo: true } });

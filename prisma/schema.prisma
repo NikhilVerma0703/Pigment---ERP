@@ -148,6 +148,15 @@ model ProductionRecord {
   stopSlabNo      Int? @map("stop_slab_no")
   slabsNotPrinted Int? @map("slabs_not_printed")
   totalSlabs      Int? @map("total_slabs")
+  /// Cycle Start / End Date & Time, optional (lib/production/cycle-details).
+  /// The time as entered on the form, stored as if it were UTC so it reads
+  /// back unchanged whatever the server's time zone. End ≥ Start when both
+  /// are set (check constraint production_records_cycle_times_check).
+  cycleStartAt    DateTime? @map("cycle_start_at")
+  cycleEndAt      DateTime? @map("cycle_end_at")
+  /// Vein — ROBO and Vein — Distributor, optional; blank prints "NO VEIN".
+  veinRobo        String?   @map("vein_robo")
+  veinDistributor String?   @map("vein_distributor")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 

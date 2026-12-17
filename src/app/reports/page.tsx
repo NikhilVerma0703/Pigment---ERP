@@ -2,11 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
 import { Download, Factory, Scale } from "lucide-react";
+import { BatchSearch } from "@/components/dashboard/BatchSearch";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { BatchReportView } from "@/components/reports/BatchReportView";
 import { DownloadForm } from "@/components/reports/DownloadForm";
 import { ConsumptionView, ProductionSummaryView, ReportRangeFilter } from "@/components/reports/ReportViews";
 import { monthOptions, parseReportRange, parseReportTab, REPORT_TABS, type ReportTab } from "@/lib/reports/period";
+import { getBatchOptions } from "@/lib/dashboard/queries";
+import { buildBatchReport } from "@/lib/reports/batch";
 import { getConsumptionReport, getProductionSummary } from "@/lib/reports/queries";
+import { getProductionDetail } from "@/lib/search/queries";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Reports and Downloads" };
@@ -45,7 +50,29 @@ export default async function ReportsPage({
       </>
     );
   } else {
-    body = <DownloadForm months={monthOptions()} />;
+    // Downloads: the period reports, then a Batch Number's Batch Details Report
+    // (screen, Excel and PDF in the plant's production record format).
+    const batchId = typeof params.batch === "string" && params.batch.length <= 64 ? params.batch : undefined;
+    const [batchOptions, batchDetail] = await Promise.all([getBatchOptions(), batchId ? getProductionDetail(batchId) : null]);
+    const batchReport = batchDetail ? buildBatchReport(batchDetail) : null;
+    body = (
+      <>
+        <DownloadForm months={monthOptions()} />
+        <section className="card p-5" aria-labelledby="batch-report-heading">
+          <h2 id="batch-report-heading" className="mb-4 text-base font-semibold text-pacific-dark">
+            Batch Details Report{batchReport ? ` — ${batchReport.batchNumber}` : ""}
+          </h2>
+          <BatchSearch options={batchOptions} selectedId={batchReport?.id} />
+          {batchReport ? (
+            <BatchReportView report={batchReport} scrollIntoView />
+          ) : (
+            <p className="rounded-lg border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500">
+              {batchId ? "That batch no longer exists." : "Search a Batch Number above to see its report and download it as Excel or PDF."}
+            </p>
+          )}
+        </section>
+      </>
+    );
   }
 
   return (

@@ -1,20 +1,35 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import Link from "next/link";
-import { format, parseISO } from "date-fns";
 import { ArrowLeft, FileSpreadsheet, Printer } from "lucide-react";
 import { DownloadPdfButton } from "@/components/ui/DownloadPdfButton";
-import { kgText, type BatchReport } from "@/lib/reports/batch";
-import { cn } from "@/lib/utils";
+import type { BatchReport } from "@/lib/reports/batch";
+import { buildBatchSheet, cellText, SHEET_COLORS, SHEET_FONT, type SheetCell } from "@/lib/reports/batch-sheet";
+import { PACIFIC_LOGO_DATA_URL } from "@/lib/reports/pacific-logo";
 
-const th = "border border-gray-200 bg-gray-50 px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600";
-const td = "border border-gray-200 px-3 py-2 align-top";
+/** Excel column width (characters) → pixels, as Excel draws Calibri 11. */
+const px = (chars: number) => Math.round(chars * 7 + 5);
+/** Points → pixels. */
+const ptPx = (pt: number) => Math.round((pt * 4) / 3);
+
+function cellStyle(c: SheetCell): React.CSSProperties {
+  return {
+    background: c.fill ? `#${SHEET_COLORS[c.fill]}` : "#fff",
+    color: `#${c.color ? SHEET_COLORS[c.color] : SHEET_COLORS.ink}`,
+    fontWeight: c.bold ? 700 : 400,
+    fontStyle: c.italic ? "italic" : "normal",
+    fontSize: ptPx(c.size ? SHEET_FONT[c.size] : SHEET_FONT.body),
+    textAlign: c.align,
+    border: `1px solid #${SHEET_COLORS.border}`,
+  };
+}
 
 /**
- * The Batch Details Report: basic information, the vertical Materials
- * Consumption table and the horizontal, cycle-wise Pigment Details table,
- * with Excel and PDF exports. Used on the Dashboard and in Searching.
+ * The Batch Details Report in the plant's "Quartz Plant – Production / Cycle &
+ * Material Consumption Record" format, with Excel and PDF exports. The screen,
+ * the workbook and the PDF all draw the same grid (lib/reports/batch-sheet).
+ * Used on the Dashboard, in Reports → Downloads and in Searching.
  */
 export function BatchReportView({
   report: r,
@@ -31,16 +46,23 @@ export function BatchReportView({
   useEffect(() => {
     if (scrollIntoView) document.getElementById("batch-report")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [scrollIntoView, r.id]);
-  const day = format(parseISO(r.date), "dd MMM yyyy");
 
-  // The PDF mirrors this view (lib/pdf/batch-report); loaded only when asked for.
+  const sheet = useMemo(() => buildBatchSheet(r), [r]);
+  const rows = useMemo(() => {
+    const out: SheetCell[][] = Array.from({ length: sheet.rowCount }, () => []);
+    for (const c of sheet.cells) out[c.row].push(c);
+    return out.map((cells) => cells.sort((a, b) => a.col - b.col));
+  }, [sheet]);
+  const totalPx = sheet.widths.reduce((a, w) => a + px(w), 0);
+
+  // The PDF draws the same grid (lib/pdf/batch-report); loaded only when asked for.
   const downloadPdf = async () => {
     const { downloadBatchReportPdf } = await import("@/lib/pdf/batch-report");
     downloadBatchReportPdf(r);
   };
 
   return (
-    <div className="space-y-5" id="batch-report">
+    <div className="space-y-4" id="batch-report">
       <div className="flex flex-wrap items-center gap-2 print:hidden">
         {backHref && (
           <Link href={backHref} className="btn-secondary">
@@ -60,116 +82,44 @@ export function BatchReportView({
         </div>
       </div>
 
-      {/* 1. Basic batch information */}
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-gray-200 bg-gray-200 sm:grid-cols-3 lg:grid-cols-5">
-        {(
-          [
-            ["Batch Number", r.batchNumber],
-            ["Date", day],
-            ["LOC Number", r.locNumber],
-            ["Production / Design Name", r.designName],
-            ["Total Number of Cycles Running", r.totalCycles],
-          ] as const
-        ).map(([k, v]) => (
-          <div key={k} className="bg-white px-4 py-3">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">{k}</dt>
-            <dd className={cn("mt-0.5 font-semibold text-gray-900", k === "Batch Number" && "text-brand-800")}>{v}</dd>
-          </div>
-        ))}
-      </dl>
-
-      {/* Slab Number Details */}
-      <section>
-        <h3 className="mb-2 text-sm font-semibold text-gray-800">Slab Number Details</h3>
-        {r.slabs ? (
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-gray-200 bg-gray-200 lg:grid-cols-4">
-            {(
-              [
-                ["Start Slab Number", String(r.slabs.start), null],
-                ["Stop Slab Number", String(r.slabs.stop), null],
-                ["Number of Slabs Not Printed", String(r.slabs.notPrinted), null],
-                ["Total Number of Slabs", String(r.slabs.total), `${r.slabs.printed} printed + ${r.slabs.notPrinted} not printed`],
-              ] as const
-            ).map(([k, v, hint]) => (
-              <div key={k} className="bg-white px-4 py-3">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">{k}</dt>
-                <dd className={cn("mt-0.5 font-semibold tabular-nums text-gray-900", hint && "text-brand-800")}>
-                  {v}
-                  {hint && <span className="ml-2 text-xs font-normal text-gray-500">({hint})</span>}
-                </dd>
-              </div>
+      <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white p-2 print:overflow-visible print:border-0 print:p-0">
+        <table
+          aria-label={`Batch Details Report — ${r.batchNumber}`}
+          className="w-full table-fixed border-collapse leading-tight"
+          style={{ minWidth: totalPx, fontFamily: "Calibri, Carlito, Arial, sans-serif" }}
+        >
+          <colgroup>
+            {sheet.widths.map((w, i) => (
+              <col key={i} style={{ width: `${(px(w) / totalPx) * 100}%` }} />
             ))}
-          </dl>
-        ) : (
-          <p className="rounded-lg border border-dashed border-gray-200 px-4 py-3 text-sm text-gray-500">
-            Not entered — this record was saved before slab details were added.
-          </p>
-        )}
-      </section>
-
-      {/* 2. Materials consumption — vertical */}
-      <section>
-        <h3 className="mb-2 text-sm font-semibold text-gray-800">Materials Consumption Details</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-sm">
-            <thead>
-              <tr>
-                <th className={`${th} w-14`}>S.No.</th>
-                <th className={th}>Material Name</th>
-                <th className={th}>Material Size</th>
-                {r.mixers.map((m) => (
-                  <th key={m} className={`${th} text-right`}>{m}</th>
-                ))}
-                <th className={`${th} bg-brand-50 text-right text-brand-800`}>Total Quantity</th>
+          </colgroup>
+          <tbody>
+            {rows.map((cells, ri) => (
+              <tr key={ri} style={{ height: ptPx(sheet.heights[ri]) }}>
+                {cells.map((c) => {
+                  const Cell = c.row === 9 ? "th" : "td";
+                  return (
+                    <Cell
+                      key={c.col}
+                      rowSpan={c.rowSpan > 1 ? c.rowSpan : undefined}
+                      colSpan={c.colSpan > 1 ? c.colSpan : undefined}
+                      scope={c.row === 9 ? "col" : undefined}
+                      className="break-words px-1 py-0.5 align-middle tabular-nums"
+                      style={cellStyle(c)}
+                    >
+                      {c.logo ? (
+                        <img src={PACIFIC_LOGO_DATA_URL} alt="Pacific Surfaces" className="mx-auto block h-auto max-h-[64px] w-auto max-w-full" />
+                      ) : (
+                        cellText(c)
+                      )}
+                    </Cell>
+                  );
+                })}
               </tr>
-            </thead>
-            <tbody>
-              {r.materialRows.map((m) => (
-                <tr key={m.key} className={m.sno !== null ? "border-t-2 border-gray-200" : ""}>
-                  <td className={`${td} text-gray-600`}>{m.sno ?? ""}</td>
-                  <td className={`${td} font-medium text-gray-900`}>{m.material}</td>
-                  <td className={`${td} text-gray-700`}>{m.size}</td>
-                  {m.perMixer.map((v, i) => (
-                    <td key={i} className={`${td} text-right tabular-nums ${v === null ? "text-gray-300" : ""}`}>{kgText(v)}</td>
-                  ))}
-                  <td className={`${td} bg-brand-50/40 text-right font-semibold tabular-nums ${m.totalKg === null ? "text-gray-300" : ""}`}>
-                    {kgText(m.totalKg)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* 3. Pigment details — horizontal, cycle-wise */}
-      <section>
-        <h3 className="mb-2 text-sm font-semibold text-gray-800">Pigment Details</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] border-collapse text-sm">
-            <thead>
-              <tr>
-                <th className={`${th} w-36`}>Mixer</th>
-                <th className={th}>Original Pigment Details</th>
-                {r.rangeColumns.map((c) => (
-                  <th key={c} className={th}>Cycles {c}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {r.pigmentRows.map((p) => (
-                <tr key={p.mixer}>
-                  <td className={`${td} font-semibold text-gray-900`}>{p.mixer}</td>
-                  <td className={`${td} text-gray-800`}>{p.original}</td>
-                  {p.ranges.map((v, i) => (
-                    <td key={i} className={`${td} ${v === "—" ? "text-gray-300" : "text-gray-800"}`}>{v}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

@@ -86,10 +86,7 @@ export async function getDashboardData(pigment?: string): Promise<DashboardData>
       where: { date: todayDate, quantityKg: { gt: 0 }, pigment: { createdAt: { lt: startOfDay(now) } } },
       select: { pigment: { select: { name: true } } },
     }),
-    prisma.productionRecord.findMany({
-      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-      select: { id: true, batchNumber: true, date: true, serialNo: true },
-    }),
+    getBatchOptions(),
   ]);
 
   // Today's pigment consumption: Daily Production use plus stock removed by
@@ -119,7 +116,7 @@ export async function getDashboardData(pigment?: string): Promise<DashboardData>
       pigments,
       formulas: formulasToday,
     },
-    batchOptions: batchOptions(batches),
+    batchOptions: batches,
     pigmentNames: ledger.stocks.map((s) => s.name).sort((a, b) => a.localeCompare(b)),
     pigmentDetail: pigment ? await getPigmentDetail(pigment, ledger.stockRows, ledger.stocks) : null,
   };
@@ -180,9 +177,14 @@ async function getPigmentDetail(
   };
 }
 
-/** One option per record. A batch number saved more than once is told apart
- *  by its date and S.No., so every option opens exactly one record. */
-function batchOptions(rows: { id: string; batchNumber: string; date: Date; serialNo: number }[]): { id: string; label: string }[] {
+/** Search Batch Number (Dashboard, Reports → Downloads): one option per saved
+ *  production record, newest first. A batch number saved more than once is
+ *  told apart by its date and S.No., so every option opens exactly one record. */
+export async function getBatchOptions(): Promise<{ id: string; label: string }[]> {
+  const rows = await prisma.productionRecord.findMany({
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    select: { id: true, batchNumber: true, date: true, serialNo: true },
+  });
   const counts = new Map<string, number>();
   for (const r of rows) counts.set(nameKey(r.batchNumber), (counts.get(nameKey(r.batchNumber)) ?? 0) + 1);
   return rows.map((r) => ({

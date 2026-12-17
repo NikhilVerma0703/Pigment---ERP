@@ -21,7 +21,7 @@ export interface MaterialSpec {
   percent: boolean;
 }
 
-export const GRIT_SIZES = ["0.1–0.2", "0.1–0.4", "0.3–0.7", "0.6–1.2–2.5", "2.5–4.0", "4.0–6.0", "6–8", "8–16", "16–30"] as const;
+export const GRIT_SIZES = ["0.1–0.2", "0.1–0.4", "0.3–0.7", "0.6–1.2", "1.2–2.5", "2.5–4.0", "4.0–6.0", "6–8", "8–16", "16–30"] as const;
 export const POWDER_SIZES = ["400#", "325#"] as const;
 
 /** The six standard materials, in display order. */

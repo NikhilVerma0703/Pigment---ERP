@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MAX_CYCLE_CHANGES, MAX_REGULAR_MIXERS, MIXER_SLOTS, ROYMIX_INDEX } from "@/lib/production/constants";
 import { isPercentCategory, resinKg } from "@/lib/production/materials";
+import { cycleTimeErrors, VEIN_MAX } from "@/lib/production/cycle-details";
 import { slabErrors } from "@/lib/production/slabs";
 
 // What the Daily Production form submits. Shared by the client form (React
@@ -76,10 +77,15 @@ export const productionInputSchema = z
     startSlabNo: z.string().max(20),
     stopSlabNo: z.string().max(20),
     slabsNotPrinted: z.string().max(20),
+    // Cycle and Vein Details (lib/production/cycle-details), all optional.
+    cycleStartAt: z.string().max(20),
+    cycleEndAt: z.string().max(20),
+    veinRobo: z.string().max(VEIN_MAX, `At most ${VEIN_MAX} characters`),
+    veinDistributor: z.string().max(VEIN_MAX, `At most ${VEIN_MAX} characters`),
     mixers: z.array(mixer).length(MIXER_SLOTS),
   })
   .superRefine((v, ctx) => {
-    for (const [field, message] of Object.entries(slabErrors(v, false))) {
+    for (const [field, message] of Object.entries({ ...slabErrors(v, false), ...cycleTimeErrors(v) })) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: [field] });
     }
 

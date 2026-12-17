@@ -48,6 +48,12 @@ export interface ProductionDetail {
   roymixUsed: boolean;
   /** Slab Number Details; null for a record saved before they were added. */
   slabs: SlabDetails | null;
+  /** Cycle Start / End Date & Time, "yyyy-MM-ddTHH:mm"; "" when not entered. */
+  cycleStartAt: string;
+  cycleEndAt: string;
+  /** Vein — ROBO / Distributor as entered; "" when blank. */
+  veinRobo: string;
+  veinDistributor: string;
   pigmentKg: number;
   materialKg: number;
   mixers: {

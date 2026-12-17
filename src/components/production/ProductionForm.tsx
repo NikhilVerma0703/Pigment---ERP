@@ -25,6 +25,7 @@ import { EditBanner } from "@/components/ui/EditBanner";
 import { SuggestCombobox } from "@/components/ui/SuggestCombobox";
 import { usePigmentNames } from "@/components/formula/useFormulaNames";
 import { MAX_REGULAR_MIXERS, MIXER_SLOTS, ROYMIX_INDEX, ROYMIX_LABEL } from "@/lib/production/constants";
+import { NO_VEIN, VEIN_MAX } from "@/lib/production/cycle-details";
 import { NOT_ON_LIST, savedPigmentKeys, unknownPigmentPaths } from "@/lib/production/formula-pigments";
 import type { ProductionSuggestions } from "@/lib/production/queries";
 import { activeMixerSlots, mixerHasDetails, productionInputSchema, type ProductionInput } from "@/lib/production/schema";
@@ -48,6 +49,10 @@ function defaults(date = format(new Date(), "yyyy-MM-dd")): ProductionInput {
     startSlabNo: "",
     stopSlabNo: "",
     slabsNotPrinted: "",
+    cycleStartAt: "",
+    cycleEndAt: "",
+    veinRobo: "",
+    veinDistributor: "",
     // Every slot exists from the start (regular 1 … MAX, then Roymix); only
     // the active ones are shown, validated and saved.
     mixers: Array.from({ length: MIXER_SLOTS }, () => ({
@@ -64,6 +69,16 @@ const SLAB_FIELDS: { name: keyof SlabFields; label: string; placeholder: string 
   { name: "startSlabNo", label: "Start Slab Number", placeholder: "e.g. 78676" },
   { name: "stopSlabNo", label: "Stop Slab Number", placeholder: "e.g. 78690" },
   { name: "slabsNotPrinted", label: "Number of Slabs Not Printed", placeholder: "e.g. 3 (blank = 0)" },
+];
+
+const CYCLE_FIELDS: { name: "cycleStartAt" | "cycleEndAt"; label: string }[] = [
+  { name: "cycleStartAt", label: "Cycle Start Date & Time" },
+  { name: "cycleEndAt", label: "Cycle End Date & Time" },
+];
+
+const VEIN_FIELDS: { name: "veinRobo" | "veinDistributor"; label: string }[] = [
+  { name: "veinRobo", label: "Vein – ROBO" },
+  { name: "veinDistributor", label: "Vein – Distributor" },
 ];
 
 const TEXT_FIELDS = [
@@ -136,6 +151,11 @@ export function ProductionForm({
   useEffect(() => {
     if (getFieldState("stopSlabNo").error) void trigger("stopSlabNo");
   }, [startSlabNo, getFieldState, trigger]);
+  // Likewise a Cycle End error ("cannot be before…") when Cycle Start changes.
+  const cycleStartAt = useWatch({ control, name: "cycleStartAt" });
+  useEffect(() => {
+    if (getFieldState("cycleEndAt").error) void trigger("cycleEndAt");
+  }, [cycleStartAt, getFieldState, trigger]);
 
   const [copyRev, setCopyRev] = useState<Record<number, number>>({});
 
@@ -337,6 +357,44 @@ export function ProductionForm({
                     : "Printed (Stop − Start + 1) + Not Printed"}
                 </p>
               </div>
+            </div>
+          </div>
+
+          {/* Row 4: Cycle and Vein Details (all optional) */}
+          <div className="mt-6 border-t border-gray-100 pt-5" role="group" aria-labelledby="cycle-vein-heading">
+            <h3 id="cycle-vein-heading" className="mb-4 text-left text-sm font-semibold text-gray-800">
+              Cycle and Vein Details <span className="font-normal text-gray-500">(optional)</span>
+            </h3>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {CYCLE_FIELDS.map((f) => (
+                <div key={f.name}>
+                  <label htmlFor={f.name} className="field-label">{f.label}</label>
+                  <input
+                    id={f.name}
+                    type="datetime-local"
+                    className="field-input tabular-nums"
+                    aria-invalid={!!errors[f.name] || undefined}
+                    {...register(f.name)}
+                  />
+                  {errors[f.name] && <p className="field-error">{errors[f.name]?.message}</p>}
+                </div>
+              ))}
+              {VEIN_FIELDS.map((f) => (
+                <div key={f.name}>
+                  <label htmlFor={f.name} className="field-label">{f.label}</label>
+                  <input
+                    id={f.name}
+                    type="text"
+                    autoComplete="off"
+                    maxLength={VEIN_MAX}
+                    placeholder={`Blank = ${NO_VEIN}`}
+                    className="field-input"
+                    aria-invalid={!!errors[f.name] || undefined}
+                    {...register(f.name)}
+                  />
+                  {errors[f.name] && <p className="field-error">{errors[f.name]?.message}</p>}
+                </div>
+              ))}
             </div>
           </div>
         </section>

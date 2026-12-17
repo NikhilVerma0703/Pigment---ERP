@@ -47,7 +47,8 @@ src/lib/production/         schema.ts (zod + cycle-range rules), queries.ts, con
 src/lib/stock/              consumption.ts (pure rules), queries.ts (page data), schema.ts
 src/lib/search/             filters.ts, queries.ts, export.ts (exceljs), types.ts
 src/lib/reports/            period.ts (periods, validation), queries.ts (summaries),
-                            batch.ts (Batch Details Report), batch-excel.ts (its .xlsx)
+                            batch.ts (Batch Details Report data), batch-sheet.ts (its grid),
+                            batch-excel.ts (its .xlsx), pacific-logo.ts (header logo)
 src/lib/pdf/                document.ts (shared PDF layout), batch-report.ts, pigment-detail.ts
 prisma/                     schema.prisma + migrations/
 ```
@@ -92,6 +93,14 @@ prisma/                     schema.prisma + migrations/
     negative, the total right).
   - Shown in Review, Edit, the Batch Details Report (screen, Excel, PDF), Searching (columns,
     Excel, and a Slab Number filter) and Reports.
+- A fourth row, Cycle and Vein Details (`src/lib/production/cycle-details.ts`), all optional:
+  - Cycle Start Date & Time and Cycle End Date & Time (date-and-time pickers). End cannot be
+    before Start. Stored as entered (`cycle_start_at`, `cycle_end_at`: the wall-clock time kept
+    as UTC, so it reads back unchanged on any server); check constraint
+    `production_records_cycle_times_check`.
+  - Vein – ROBO and Vein – Distributor (text, up to 120 characters; `vein_robo`,
+    `vein_distributor`). A blank one prints "NO VEIN".
+  - Older records have none. Shown in Review, Edit and the Batch Details Report.
 - There is no S.No. field: a new record gets the next S.No. on save (highest so far + 1,
   assigned in the save transaction and retried if two saves collide); editing keeps the record's
   S.No. It still identifies records in Recent Pigment Packing Details, Searching, the Batch
@@ -218,34 +227,55 @@ prisma/                     schema.prisma + migrations/
 - Downloads: `GET /api/reports/download?type=formulas|production|stock&period=today|custom|month`
   (+ `from`/`to` or `month=yyyy-mm`). 400 with a message for invalid input, 404 when the period
   has no records. Formulas are included by the day they were saved. Workbooks reuse the sheet writers in `src/lib/search/export.ts`.
+  Below the form, "Batch Details Report": search a Batch Number to see its report and export it
+  (see Batch Details Report).
 
 ## Materials Consumption entries (`src/lib/production/materials.ts`)
 
 - Each mixer records any number of entries per material. Grit and Powder: size (presets or
-  "+ Others"), name, colour. Resin: name. Catalyst / Cobalt / Silane: name and percentage; their
+  "+ Others"), name, colour. Grit sizes: 0.1–0.2, 0.1–0.4, 0.3–0.7, 0.6–1.2, 1.2–2.5, 2.5–4.0,
+  4.0–6.0, 6–8, 8–16, 16–30 (0.6–1.2 and 1.2–2.5 replaced the single "0.6–1.2–2.5"; entries
+  saved with it keep it and reopen as "+ Others"). Resin: name. Catalyst / Cobalt / Silane: name and percentage; their
   quantity is calculated: percent / 100 × the mixer's total resin (kg), shown in the entry's unit.
   "+ Others" adds custom materials. Names and colours are suggested from earlier records.
 - Stored in `production_materials` (`category`, `size`, `item_name`, `color`, `percent`); `name`
   stays the material name, so totals and reports group by it. Consumption only — no stock.
 
-## Batch Details Report (`src/lib/reports/batch.ts`)
+## Batch Details Report (`src/lib/reports/batch.ts`, `batch-sheet.ts`)
 
-- Built from one production record: basic info; Slab Number Details; Materials Consumption (a row per material, Grit
-  and Powder a row per size, a column per mixer, total); Pigment Details (a row per mixer, the
-  original pigments, a column per cycle range when the cycle time changed).
-- Dashboard: use "Search Batch Number" (every saved record; a repeated batch number is shown with
-  its date and S.No.) or click a Batch Number in Recent Pigment Packing Details (`/dashboard?batch=<id>`).
-  Searching: a Daily Production result opens `/searching/batch/<id>` (Back to Search, Print).
-- Exports: "Export Excel" → `GET /api/batch-report/<id>` (`src/lib/reports/batch-excel.ts`);
-  "Download PDF" (see PDF reports).
-- Excel workbook (`batch-report_<batch>_<date>.xlsx`, Arial, prints landscape at one page wide):
-  - "Batch Report": Batch Information (label/value), Slab Number Details (Total Number of Slabs
-    is a formula: Stop − Start + 1 + Not Printed), then Materials Consumption with one column
-    per mixer. Quantities are numbers in kg, kept exact and shown to 3 decimals; a mixer that used
-    none holds 0, shown as "—". Total Quantity is a SUM formula over the mixer columns. A
-    material's S.No. and name span its size rows, as on screen.
-  - "Pigment Details": a row per mixer, the original pigments, a column per cycle range (header
-    row frozen).
+- One production record in the plant's "Quartz Plant – Production / Cycle & Material
+  Consumption Record" format. `batch-sheet.ts` lays it out as one grid of cells (merges, fills,
+  numbers); the screen (`BatchReportView`), the Excel export and the PDF all draw that grid, so
+  the three always match.
+- Header: the Pacific Surfaces logo, "PACIFIC ENGINEERED SURFACES PVT LTD", the sheet title; Date,
+  Slab Name (Production/Design Name), Batch No., Total Cycle Running, Total Mixer Running
+  (regular mixers + Roymix), Average (Total Consumption ÷ Total Slab, kg per slab); L O C No,
+  Cycle Start / End Date & Time, Start / Stop Slab No, Total Slab (printed + not printed).
+- MATERIAL / GRIT / CHEMICAL CONSUMPTION: columns Material Type, Size, Material / Grit Name, M1 …
+  M4 (more when more regular mixers ran), Roy, Per Mixer weight (the mixers' sum), Total
+  Consumption, Unit (kg), Remark. Fixed rows, always shown: Grit 0.1-0.4, 0.3-0.7, 0.6-1.2,
+  1.2-2.5, 2.5-4.0, 4.0-6.0; Glass and Mirror 6~8, 8~16, 16~30; Resin; Powder 400 #; Silane,
+  Cobalt, Catalyst (Size = the percentage of resin); Pigment / Colour; Other.
+  - Other sizes (0.1–0.2, the old 0.6–1.2–2.5, 325#, custom sizes) get their own rows when used;
+    a size used under two names gets a row per name.
+  - Grit 6–8 / 8–16 / 16–30 entries are glass or mirror chips: a name containing "mirror" goes to
+    the Mirror row, any other to Glass.
+  - Pigment / Colour: a row per pigment, kg consumed per mixer (per-cycle quantity × the cycles
+    it ran, cycle changes included); Size holds the pigments' total. Other: "+ Others" materials.
+  - A mixer that used none of a material is blank (Silane, Cobalt, Catalyst: 0), as on the
+    sheet. TOTAL MATERIAL USED sums every column.
+- Pigment / Colour mixer-wise: a row per mixer (M 1 … M 4, more when used, Roy when used) with its
+  pigments as entered, per cycle ("SW: 12.084 kg + PM 1: 1.325 kg"; cycle ranges when the cycle
+  time changed). Then Vein (ROBO, Distributor; "NO VEIN" when blank), Supervisor Signature,
+  Approved By.
+- Where: Dashboard "Search Batch Number" (`/dashboard?batch=<id>`), Reports → Downloads "Batch
+  Details Report" (`/reports?tab=downloads&batch=<id>`), and Searching's Daily Production results
+  (`/searching/batch/<id>`, with Back to Search and Print). The option list (`getBatchOptions`)
+  has every saved record; a repeated batch number shows its date and S.No.
+- Excel: "Export Excel" → `GET /api/batch-report/<id>` (`batch-excel.ts`),
+  `batch-report_<batch>_<date>.xlsx`: one sheet, Calibri, the same merges and fills, gridlines
+  off, A4 one page wide. Quantities are numbers in kg; Per Mixer weight, Total Consumption, the
+  totals, the pigment total and the Average are formulas (results stored).
 
 ## PDF reports (`src/lib/pdf`)
 
@@ -254,10 +284,10 @@ prisma/                     schema.prisma + migrations/
   is on screen. The module loads only when "Download PDF" is clicked (`DownloadPdfButton`).
 - `document.ts`: shared layout — brand strip, title and "generated" line, info tiles, the screen's
   table styles (grey header, hairline grid), section headings, "Page n of N" footers.
-- `batch-report.ts`: A4 landscape — basic info tiles, Materials Consumption (per-mixer columns,
-  highlighted Total column, light "—" for empty cells), Pigment Details (per-cycle-range columns).
-  Tables with many mixers or ranges switch to smaller type; long tables continue on new pages
-  with their header repeated. File: `batch-report_<batch>_<date>.pdf`.
+- `batch-report.ts`: the Batch Details Report grid (`batch-sheet.ts`) as one bordered table with
+  the logo, A4 portrait (landscape when more than four regular mixers ran); a usual batch fits one
+  page, a longer one gets page numbers. A number never wraps: a very large one is set slightly
+  smaller. File: `batch-report_<batch>_<date>.pdf`.
 - `pigment-detail.ts`: A4 portrait — the Total Current Stock card (red when short) beside the
   latest formula's ingredients, or the "no formula" note. File: `pigment-details_<name>_<today>.pdf`.
 - Text: jsPDF's built-in font prints the Windows-1252 set only; `pdfText` swaps anything else for

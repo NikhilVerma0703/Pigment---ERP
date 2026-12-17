@@ -1,132 +1,101 @@
-// Batch Details Report as a PDF: the same three parts as the screen
-// (components/reports/BatchReportView) built from the same BatchReport —
-// basic information, Materials Consumption Details and Pigment Details.
-// A4 landscape, so the per-mixer and per-cycle-range columns fit.
+// Batch Details Report as a PDF in the plant's "Quartz Plant – Production /
+// Cycle & Material Consumption Record" format: the grid from
+// lib/reports/batch-sheet (the same one the screen and the Excel export draw)
+// as a single bordered table, with the same merged cells, fills and numbers.
+// A4 portrait; landscape when more than four regular mixers ran.
 
-import { format, parseISO } from "date-fns";
-import type { jsPDF } from "jspdf";
-import autoTable, { type UserOptions } from "jspdf-autotable";
-import { kgText, type BatchReport } from "@/lib/reports/batch";
-import {
-  addFooters,
-  C,
-  createReport,
-  EMPTY,
-  fileSafe,
-  headRow,
-  infoTiles,
-  lastTableY,
-  pdfText,
-  sectionTitle,
-  tableBase,
-} from "@/lib/pdf/document";
+import { jsPDF } from "jspdf";
+import autoTable, { type CellDef } from "jspdf-autotable";
+import { batchFileStem, type BatchReport } from "@/lib/reports/batch";
+import { buildBatchSheet, cellText, SHEET_COLORS, SHEET_FONT, type SheetCell } from "@/lib/reports/batch-sheet";
+import { PACIFIC_LOGO_DATA_URL, PACIFIC_LOGO_HEIGHT, PACIFIC_LOGO_WIDTH } from "@/lib/reports/pacific-logo";
+import { addFooters, pdfText, type RGB } from "@/lib/pdf/document";
 
-export function batchReportTitle(r: BatchReport): string {
-  return `Batch Details Report — ${r.batchNumber}`;
+const rgb = (hex: string): RGB => [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
+const SIDE = 24; // page margin, pt
+/** Sheet points → PDF points, so a usual batch fits one A4 page. */
+const ROW_SCALE = 0.78;
+const FONT_SCALE = 0.78;
+/** Left and right cell padding, pt. */
+const PAD_X = 1.75;
+
+function fontSize(c: SheetCell): number {
+  const pt = c.size ? SHEET_FONT[c.size] : SHEET_FONT.body;
+  return Math.round(pt * FONT_SCALE * 10) / 10;
 }
 
 export function batchReportFileName(r: BatchReport): string {
-  return `batch-report_${fileSafe(r.batchNumber)}_${r.date}.pdf`;
+  return `${batchFileStem(r)}.pdf`;
 }
 
 export function buildBatchReportPdf(r: BatchReport): jsPDF {
-  const title = batchReportTitle(r);
-  const { doc, y: top } = createReport({ orientation: "landscape", title, aside: `S.No. ${r.serialNo}` });
-  const base = tableBase();
+  const sheet = buildBatchSheet(r);
+  const doc = new jsPDF({ unit: "pt", format: "a4", orientation: sheet.colCount > 12 ? "landscape" : "portrait", compress: true });
+  doc.setProperties({ title: pdfText(`Batch Details Report — ${r.batchNumber}`), subject: "Pigment Department", creator: "Pigment ERP" });
 
-  // 1. Basic batch information
-  let y = infoTiles(doc, top, [
-    { label: "Batch Number", value: r.batchNumber, color: C.brand800 },
-    { label: "Date", value: format(parseISO(r.date), "dd MMM yyyy") },
-    { label: "LOC Number", value: r.locNumber },
-    { label: "Production / Design Name", value: r.designName },
-    { label: "Total Number of Cycles Running", value: String(r.totalCycles) },
-  ]);
+  // Column widths in proportion to the sheet's, across the page.
+  const width = doc.internal.pageSize.getWidth() - SIDE * 2;
+  const total = sheet.widths.reduce((a, b) => a + b, 0);
+  const columnStyles = Object.fromEntries(sheet.widths.map((w, i) => [i, { cellWidth: (w / total) * width }]));
 
-  // Slab Number Details
-  y = sectionTitle(doc, "Slab Number Details", y + 22);
-  if (r.slabs) {
-    y = infoTiles(doc, y + 4, [
-      { label: "Start Slab Number", value: String(r.slabs.start) },
-      { label: "Stop Slab Number", value: String(r.slabs.stop) },
-      { label: "Number of Slabs Not Printed", value: String(r.slabs.notPrinted) },
-      { label: "Total Number of Slabs", value: `${r.slabs.total} (${r.slabs.printed} printed + ${r.slabs.notPrinted} not printed)`, color: C.brand800 },
-    ]);
-  } else {
-    y = infoTiles(doc, y + 4, [{ label: "Slab Numbers", value: "Not entered (saved before slab details were added)" }]);
+  // autoTable rows: a cell covered by a merge from the left or above is left out.
+  const body: CellDef[][] = Array.from({ length: sheet.rowCount }, () => []);
+  for (const c of [...sheet.cells].sort((a, b) => a.row - b.row || a.col - b.col)) {
+    const rows = sheet.heights.slice(c.row, c.row + c.rowSpan);
+    const text = c.logo ? "" : pdfText(cellText(c));
+    const fontStyle = c.bold && c.italic ? "bolditalic" : c.bold ? "bold" : c.italic ? "italic" : "normal";
+    let size = fontSize(c);
+    // A number never wraps: a very large one is set a little smaller to fit.
+    if (typeof c.value === "number") {
+      const room = sheet.widths.slice(c.col, c.col + c.colSpan).reduce((a, w) => a + (w / total) * width, 0) - PAD_X * 2 - 0.5;
+      doc.setFont("helvetica", fontStyle);
+      while (size > 5 && (doc.getStringUnitWidth(text) * size) > room) size -= 0.25;
+    }
+    body[c.row].push({
+      content: text,
+      colSpan: c.colSpan,
+      rowSpan: c.rowSpan,
+      styles: {
+        halign: c.align,
+        fontSize: size,
+        fontStyle,
+        textColor: rgb(c.color ? SHEET_COLORS[c.color] : SHEET_COLORS.ink),
+        fillColor: rgb(c.fill ? SHEET_COLORS[c.fill] : SHEET_COLORS.white),
+        minCellHeight: (rows.reduce((a, b) => a + b, 0) * ROW_SCALE) / c.rowSpan,
+      },
+    });
   }
 
-  // 2. Materials Consumption Details — a row per material (Grit / Powder: per
-  //    size), a column per mixer, then the total.
-  const firstMixerCol = 3;
-  const totalCol = firstMixerCol + r.mixers.length;
-  const denseMaterials = r.mixers.length > 6;
-  y = sectionTitle(doc, "Materials Consumption Details", y + 22);
   autoTable(doc, {
-    ...base,
-    ...(denseMaterials ? dense(base) : {}),
-    startY: y,
-    head: [headRow(["S.No.", "Material Name", "Material Size", ...r.mixers, "Total Quantity"])],
-    body: r.materialRows.map((m) =>
-      [m.sno ?? "", m.material, m.size, ...m.perMixer.map(kgText), kgText(m.totalKg)].map(pdfText),
-    ),
-    columnStyles: {
-      0: { cellWidth: denseMaterials ? 32 : 42, textColor: C.gray600 },
-      1: { fontStyle: "bold", minCellWidth: 72 },
-      2: { textColor: C.gray700, minCellWidth: 54 },
-      ...Object.fromEntries(r.mixers.map((_, i) => [firstMixerCol + i, { halign: "right" as const }])),
-      [totalCol]: { halign: "right", fontStyle: "bold", fillColor: C.brand50Soft },
+    body,
+    startY: SIDE,
+    margin: { top: SIDE, left: SIDE, right: SIDE, bottom: 36 },
+    tableWidth: width,
+    theme: "grid",
+    columnStyles,
+    styles: {
+      font: "helvetica",
+      valign: "middle",
+      overflow: "linebreak",
+      cellPadding: { top: 1.5, bottom: 1.5, left: PAD_X, right: PAD_X },
+      lineColor: rgb(SHEET_COLORS.border),
+      lineWidth: 0.5,
     },
-    didParseCell: (h) => {
-      const col = h.column.index;
-      if (h.section === "head") {
-        if (col >= firstMixerCol) h.cell.styles.halign = "right";
-        if (col === totalCol) {
-          h.cell.styles.fillColor = C.brand50;
-          h.cell.styles.textColor = C.brand800;
-        }
-        return;
-      }
-      if (h.section !== "body") return;
-      // An empty mixer or total shows a light "—", as on screen.
-      if (col >= firstMixerCol && h.cell.raw === EMPTY) h.cell.styles.textColor = C.gray300;
-      // Each material starts with a heavier rule, as on screen.
-      if (h.row.index > 0 && r.materialRows[h.row.index]?.sno !== null) {
-        h.cell.styles.lineWidth = { top: 1.25, right: 0.5, bottom: 0.5, left: 0.5 };
-      }
+    rowPageBreak: "avoid",
+    // The logo, centred in the merged A1:B2 cell.
+    didDrawCell: (h) => {
+      if (h.section !== "body" || h.row.index !== 0 || h.column.index !== 0) return;
+      const pad = 3;
+      const scale = Math.min((h.cell.width - pad * 2) / PACIFIC_LOGO_WIDTH, (h.cell.height - pad * 2) / PACIFIC_LOGO_HEIGHT);
+      const w = PACIFIC_LOGO_WIDTH * scale;
+      const hgt = PACIFIC_LOGO_HEIGHT * scale;
+      doc.addImage(PACIFIC_LOGO_DATA_URL, "PNG", h.cell.x + (h.cell.width - w) / 2, h.cell.y + (h.cell.height - hgt) / 2, w, hgt);
     },
   });
 
-  // 3. Pigment Details — a row per mixer: the original pigments, then one
-  //    column per cycle range when the cycle time changed.
-  y = sectionTitle(doc, "Pigment Details", lastTableY(doc) + 24);
-  autoTable(doc, {
-    ...base,
-    ...(r.rangeColumns.length > 4 ? dense(base) : {}),
-    startY: y,
-    head: [headRow(["Mixer", "Original Pigment Details", ...r.rangeColumns.map((c) => `Cycles ${c}`)])],
-    body: r.pigmentRows.map((p) => [p.mixer, p.original, ...p.ranges].map(pdfText)),
-    columnStyles: {
-      0: { cellWidth: 100, fontStyle: "bold" },
-      // The original pigments and every cycle-range column.
-      ...Object.fromEntries(Array.from({ length: r.rangeColumns.length + 1 }, (_, i) => [i + 1, { textColor: C.gray800 }])),
-    },
-    didParseCell: (h) => {
-      if (h.section === "body" && h.column.index >= 2 && h.cell.raw === EMPTY) h.cell.styles.textColor = C.gray300;
-    },
-  });
-
-  addFooters(doc, `Pigment ERP · ${title}`);
+  // Page numbers only when a record runs onto a second page.
+  if (doc.getNumberOfPages() > 1) addFooters(doc, `Batch Details Report — ${r.batchNumber}`);
   return doc;
-}
-
-/** Smaller type and tighter cells for a table with many columns (many
- *  mixers, many cycle ranges), so quantities stay on one line. */
-function dense(base: UserOptions): Pick<UserOptions, "styles" | "headStyles"> {
-  return {
-    styles: { ...base.styles, fontSize: 7.5, cellPadding: { top: 5, bottom: 5, left: 4.5, right: 4.5 } },
-    headStyles: { ...base.headStyles, fontSize: 6.5 },
-  };
 }
 
 /** Builds the PDF and hands it to the browser as a download. */

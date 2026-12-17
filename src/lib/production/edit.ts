@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { MIXER_SLOTS, ROYMIX_INDEX } from "@/lib/production/constants";
+import { fromStoredDateTime } from "@/lib/production/cycle-details";
 import { emptyMaterial, emptyMixer, emptyPigment } from "@/lib/production/defaults";
 import { isPercentCategory, MATERIAL_SPECS } from "@/lib/production/materials";
 import type { MaterialRowInput, MixerInput, PigmentRowInput, ProductionInput } from "@/lib/production/schema";
@@ -34,6 +35,10 @@ export async function getProductionForEdit(
       startSlabNo: true,
       stopSlabNo: true,
       slabsNotPrinted: true,
+      cycleStartAt: true,
+      cycleEndAt: true,
+      veinRobo: true,
+      veinDistributor: true,
       mixers: {
         select: {
           kind: true,
@@ -100,6 +105,10 @@ export async function getProductionForEdit(
       startSlabNo: r.startSlabNo === null ? "" : String(r.startSlabNo),
       stopSlabNo: r.stopSlabNo === null ? "" : String(r.stopSlabNo),
       slabsNotPrinted: r.slabsNotPrinted === null ? "" : String(r.slabsNotPrinted),
+      cycleStartAt: fromStoredDateTime(r.cycleStartAt),
+      cycleEndAt: fromStoredDateTime(r.cycleEndAt),
+      veinRobo: r.veinRobo ?? "",
+      veinDistributor: r.veinDistributor ?? "",
       mixers,
     },
   };

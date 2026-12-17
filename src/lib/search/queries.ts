@@ -8,6 +8,7 @@ import { mixerLabel, mixerOrder, parseMixerFilter } from "@/lib/production/const
 import { cycleSpans, formulaAddition, productionPigmentUsage } from "@/lib/stock/consumption";
 
 const ENTRY_LABEL = { INITIAL: "Initial stock", ADDITION: "Stock added", ADJUSTMENT: "Stock adjusted" } as const;
+import { fromStoredDateTime } from "@/lib/production/cycle-details";
 import { materialDetail } from "@/lib/production/materials";
 import { savedSlabs } from "@/lib/production/slabs";
 import type { Filters } from "@/lib/search/filters";
@@ -128,6 +129,10 @@ const productionSelect = {
   stopSlabNo: true,
   slabsNotPrinted: true,
   totalSlabs: true,
+  cycleStartAt: true,
+  cycleEndAt: true,
+  veinRobo: true,
+  veinDistributor: true,
   mixers: {
     select: {
       kind: true,
@@ -213,6 +218,10 @@ function toProductionDetail(r: ProductionPayload): ProductionDetail {
     mixersUsed: r.mixersUsed,
     roymixUsed: r.roymixUsed,
     slabs: savedSlabs(r),
+    cycleStartAt: fromStoredDateTime(r.cycleStartAt),
+    cycleEndAt: fromStoredDateTime(r.cycleEndAt),
+    veinRobo: r.veinRobo ?? "",
+    veinDistributor: r.veinDistributor ?? "",
     pigmentKg: kg6(pigmentKg),
     materialKg: kg6(materialKg),
     mixers,

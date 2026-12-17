@@ -5,6 +5,7 @@ import { format, parseISO } from "date-fns";
 import { FlaskConical, Loader2, X } from "lucide-react";
 import { fetchDetail, type DetailResult } from "@/app/searching/actions";
 import { formatQty } from "@/lib/formula/calc";
+import { formatCycleTime, veinText } from "@/lib/production/cycle-details";
 import { materialDetail } from "@/lib/production/materials";
 import type { DetailRef, FormulaDetail, PigmentLine, ProductionDetail } from "@/lib/search/types";
 
@@ -183,11 +184,13 @@ function PigmentLines({ rows }: { rows: PigmentLine[] }) {
   );
 }
 
-/** A Daily Production record in full: basic details, Slab Number Details, then
- *  each mixer with its pigments (and cycle changes) and materials. Used by the
- *  Review modal and by Searching's Slab Number results. */
+/** A Daily Production record in full: basic details, Slab Number Details,
+ *  Cycle and Vein Details, then each mixer with its pigments (and cycle
+ *  changes) and materials. Used by the Review modal and by Searching's Slab
+ *  Number results. */
 export function ProductionRecordView({ p }: { p: ProductionDetail }) {
   const slabsId = useId();
+  const cycleId = useId();
   return (
     <div className="space-y-6">
       <Facts
@@ -217,6 +220,17 @@ export function ProductionRecordView({ p }: { p: ProductionDetail }) {
         ) : (
           <p className="text-sm text-gray-500">Not entered (saved before slab details were added).</p>
         )}
+      </section>
+      <section aria-labelledby={cycleId}>
+        <h3 id={cycleId} className="mb-2 text-sm font-semibold text-gray-800">Cycle and Vein Details</h3>
+        <Facts
+          items={[
+            ["Cycle Start Date & Time", formatCycleTime(p.cycleStartAt) || "—"],
+            ["Cycle End Date & Time", formatCycleTime(p.cycleEndAt) || "—"],
+            ["Vein – ROBO", veinText(p.veinRobo)],
+            ["Vein – Distributor", veinText(p.veinDistributor)],
+          ]}
+        />
       </section>
       {p.mixers.map((m) => (
         <section key={m.label} className="overflow-hidden rounded-lg border border-gray-200">
