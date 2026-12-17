@@ -97,6 +97,11 @@ export function StockActions({ pigmentId, name }: { pigmentId: string; name: str
                 </button>
               ))}
             </div>
+            <p className="text-xs text-gray-500">
+              {direction === "add"
+                ? "Counts as a Manual Addition to Total Stock."
+                : "Counts as Manual Consumption. Pigment Packing use is deducted automatically; do not enter it here."}
+            </p>
             <div className="flex gap-2">
               <input
                 type="text"

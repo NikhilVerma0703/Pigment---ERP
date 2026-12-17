@@ -87,7 +87,11 @@ export function PigmentDetailsSearch({ names, detail }: { names: string[]; detai
                 <dl className="mt-4 space-y-1 border-t border-black/5 pt-3 text-xs">
                   <div className="flex justify-between"><dt className="text-gray-600">Total stock</dt><dd className="font-semibold tabular-nums">{kg(detail.stock.totalKg)}</dd></div>
                   <div className="flex justify-between"><dt className="text-gray-600">of which from formulas</dt><dd className="tabular-nums">{kg(detail.stock.formulaKg)}</dd></div>
-                  <div className="flex justify-between"><dt className="text-gray-600">Consumed (production)</dt><dd className="font-semibold tabular-nums">− {kg(detail.stock.consumedKg)}</dd></div>
+                  <div className="flex justify-between"><dt className="text-gray-600">Used in production</dt><dd className="tabular-nums">− {kg(detail.stock.productionConsumedKg)}</dd></div>
+                  {detail.stock.manualConsumedKg > 0 && (
+                    <div className="flex justify-between"><dt className="text-gray-600">Manual consumption</dt><dd className="tabular-nums">− {kg(detail.stock.manualConsumedKg)}</dd></div>
+                  )}
+                  <div className="flex justify-between"><dt className="text-gray-600">Total consumed</dt><dd className="font-semibold tabular-nums">− {kg(detail.stock.consumedKg)}</dd></div>
                 </dl>
               </>
             ) : (

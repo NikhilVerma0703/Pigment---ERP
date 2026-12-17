@@ -80,7 +80,7 @@ export interface PigmentTxn {
   pigment: string;
   color: string | null;
   /** in: initial stock or an addition; adjust: a correction (may be negative); formula: produced. */
-  kind: "in" | "adjust" | "formula" | "production";
+  kind: "in" | "adjust" | "manual" | "formula" | "production";
   reference: string;
   batchNumber: string;
   locNumber: string;

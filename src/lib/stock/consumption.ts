@@ -4,12 +4,15 @@
 //
 // Rules
 // - Everything is converted to kg (gm / 1000) and kept to 6 decimals.
-// - Total Stock = manual entries (initial + additions ± adjustments)
-//               + Formula Creation production.
+// - Total Stock    = Initial Stock + Manual Additions + Production from Formulas.
+// - Total Consumed = Manual Consumption (stock removed with Adjust)
+//                  + Daily Production use (automatic, from Pigment Packing Details).
+// - Remaining      = Total Stock − Total Consumed.
 // - Formula Creation ADDS stock: each saved formula adds its Total Quantity
 //   Required (the quantity produced) to the stock of that formula's name.
 //   Its ingredients are NOT deducted.
-// - Daily Production CONSUMES stock (Total Consumed); Remaining = Total − Consumed.
+// - Nothing is copied into stock rows: every figure is re-read from the saved
+//   records, so saving, editing or deleting a record changes stock exactly once.
 // - Daily Production: a pigment's "Quantity Used" is per cycle.
 //     no cycle change  → quantity × total cycles
 //     cycle changed    → each range: quantity × (To − From + 1);

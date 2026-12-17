@@ -68,7 +68,11 @@ function stockCard(doc: jsPDF, d: PigmentDetail, top: number): number {
     ? [
         { label: "Total stock", value: kg(d.stock.totalKg), bold: true },
         { label: "of which from formulas", value: kg(d.stock.formulaKg), bold: false },
-        { label: "Consumed (production)", value: `− ${kg(d.stock.consumedKg)}`, bold: true },
+        { label: "Used in production", value: `− ${kg(d.stock.productionConsumedKg)}`, bold: false },
+        ...(d.stock.manualConsumedKg > 0
+          ? [{ label: "Manual consumption", value: `− ${kg(d.stock.manualConsumedKg)}`, bold: false }]
+          : []),
+        { label: "Total consumed", value: `− ${kg(d.stock.consumedKg)}`, bold: true },
       ]
     : [];
   const bigY = afterName + 30;

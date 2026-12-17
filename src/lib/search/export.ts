@@ -254,7 +254,7 @@ export async function writePigmentSheets(wb: ExcelJS.Workbook, f: Filters): Prom
     rows.map((t) => ({
       date: t.date,
       pigment: t.pigment,
-      type: { in: "Stock in", adjust: "Adjustment", formula: "Formula produced", production: "Daily Production" }[t.kind],
+      type: { in: "Stock in", adjust: "Adjustment", manual: "Manual consumption", formula: "Formula produced", production: "Daily Production" }[t.kind],
       reference: t.reference,
       batch: t.batchNumber,
       loc: t.locNumber,

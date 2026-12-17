@@ -1,12 +1,16 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { nameKey } from "@/lib/utils";
 import { valueSuggestions, type Suggestion } from "@/lib/suggestions";
+
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "en", { sensitivity: "base", numeric: true });
 
 export interface ProductionSuggestions {
   batchNumbers: Suggestion[];
   locNumbers: Suggestion[];
   designNames: Suggestion[];
-  /** Pigment/Color Used: every formula name from Formula Creation, A–Z. */
+  /** Pigment/Color Used: every formula name (A–Z), then every other
+   *  pigment/colour on the stock list (A–Z). */
   pigments: Suggestion[];
   /** Names entered under "+ Add/Others" on earlier records. */
   otherMaterials: Suggestion[];
@@ -43,9 +47,27 @@ export async function getFormulaNameOptions(): Promise<Suggestion[]> {
     distinct: ["nameKey"],
     orderBy: [{ nameKey: "asc" }, { createdAt: "desc" }],
   });
-  return formulas
-    .map((f) => ({ kind: "formula" as const, id: f.id, name: f.name }))
-    .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base", numeric: true }));
+  return formulas.map((f) => ({ kind: "formula" as const, id: f.id, name: f.name })).sort(byName);
+}
+
+/**
+ * Pigment/Color Used options: every formula name (as above), then every
+ * pigment/colour on the stock list that is not a formula — ready-made colours
+ * bought in and added in Stocks and Consumption (e.g. Black) — A–Z within
+ * each. Only these names can be used, so every use is a stock item and its
+ * consumption is deducted. No limit, no cache.
+ */
+export async function getPigmentOptions(): Promise<Suggestion[]> {
+  const [formulas, stocks] = await Promise.all([
+    getFormulaNameOptions(),
+    prisma.pigmentStock.findMany({ select: { id: true, name: true, nameKey: true } }),
+  ]);
+  const formulaKeys = new Set(formulas.map((f) => nameKey(f.name)));
+  const colors = stocks
+    .filter((s) => !formulaKeys.has(s.nameKey))
+    .map((s) => ({ kind: "color" as const, id: s.id, name: s.name }))
+    .sort(byName);
+  return [...formulas, ...colors];
 }
 
 export async function getProductionSuggestions(): Promise<ProductionSuggestions> {
@@ -53,7 +75,7 @@ export async function getProductionSuggestions(): Promise<ProductionSuggestions>
     distinct("batchNumber"),
     distinct("locNumber"),
     distinct("designName"),
-    getFormulaNameOptions(),
+    getPigmentOptions(),
     prisma.productionMaterial.findMany({
       where: { isStandard: false },
       select: { name: true, nameKey: true },

@@ -104,6 +104,7 @@ export function ProductionResults({ rows }: { rows: ProductionResultRow[] }) {
 const KIND = {
   in: { label: "Stock in", cls: "bg-emerald-50 text-emerald-700" },
   adjust: { label: "Adjustment", cls: "bg-violet-50 text-violet-700" },
+  manual: { label: "Manual consumption", cls: "bg-rose-50 text-rose-700" },
   formula: { label: "Formula produced", cls: "bg-brand-100 text-brand-700" },
   production: { label: "Consumed", cls: "bg-amber-50 text-amber-700" },
 } as const;

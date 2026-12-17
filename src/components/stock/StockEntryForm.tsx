@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useMemo, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Controller, get, useFieldArray, useForm, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,9 +8,11 @@ import { Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { saveStock } from "@/app/stocks-consumption/actions";
 import { SuggestCombobox } from "@/components/ui/SuggestCombobox";
+import { usePigmentNames } from "@/components/formula/useFormulaNames";
 import { UNIT_OPTIONS } from "@/lib/formula/constants";
 import { stockInputSchema, type StockInput, type StockRowInput } from "@/lib/stock/schema";
 import type { Suggestion } from "@/lib/suggestions";
+import { nameKey } from "@/lib/utils";
 
 const emptyRow = (): StockRowInput => ({ name: "", unit: "KG", quantity: "" });
 
@@ -19,9 +21,18 @@ function defaults(): StockInput {
 }
 
 /** "+ Add" stock: one row per pigment, any number of rows. A name already on
- *  the stock list adds to its stock; a new name creates the pigment. */
-export function StockEntryForm({ suggestions }: { suggestions: Suggestion[] }) {
+ *  the stock list adds to its stock; a new name creates the pigment.
+ *  Pigment/Color Name offers every formula (A–Z), then every other
+ *  pigment/colour on the stock list, then names used in Daily Production that
+ *  are not on it yet — all of them, kept current when the tab regains focus —
+ *  and any other name can be typed (a ready-made colour bought in: Black, Red…). */
+export function StockEntryForm({ suggestions, untracked = [] }: { suggestions: Suggestion[]; untracked?: Suggestion[] }) {
   const router = useRouter();
+  const live = usePigmentNames(suggestions);
+  const allNames = useMemo(() => {
+    const known = new Set(live.map((s) => nameKey(s.name)));
+    return [...live, ...untracked.filter((s) => !known.has(nameKey(s.name)))];
+  }, [live, untracked]);
   const [saving, startSaving] = useTransition();
   const {
     control,
@@ -85,10 +96,11 @@ export function StockEntryForm({ suggestions }: { suggestions: Suggestion[] }) {
                           value={f.value}
                           onChange={f.onChange}
                           onBlur={f.onBlur}
-                          suggestions={suggestions}
+                          suggestions={allNames}
+                          maxShown={Infinity}
                           invalid={!!rowErrors?.name}
-                          newLabel="New pigment"
-                          placeholder="e.g. SW, Black, Green"
+                          newLabel="New pigment/color"
+                          placeholder="Search formulas, or type a color (e.g. Black)"
                           aria-label={`Pigment/Color name for row ${i + 1}`}
                         />
                       )}

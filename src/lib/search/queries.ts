@@ -276,6 +276,7 @@ export async function searchPigments(f: Filters): Promise<{ rows: PigmentTxn[]; 
 
   for (const s of stocks) {
     for (const e of s.entries) {
+      const removal = e.kind === "ADJUSTMENT" && num(e.quantityKg) < 0;
       raw.push({
         ...blank,
         id: `in-${e.id}`,
@@ -284,12 +285,13 @@ export async function searchPigments(f: Filters): Promise<{ rows: PigmentTxn[]; 
         at: e.createdAt.toISOString(),
         date: ymd(e.date),
         pigment: s.name,
-        kind: e.kind === "ADJUSTMENT" ? "adjust" : "in",
-        reference: `${ENTRY_LABEL[e.kind]}${e.note ? ` — ${e.note}` : ""}`,
-        quantity: num(e.quantity),
+        // A negative adjustment (Adjust → Remove stock) is manual consumption.
+        kind: removal ? "manual" : e.kind === "ADJUSTMENT" ? "adjust" : "in",
+        reference: `${removal ? "Manual consumption" : ENTRY_LABEL[e.kind]}${e.note ? ` — ${e.note}` : ""}`,
+        quantity: Math.abs(num(e.quantity)),
         unit: e.unit,
-        inKg: num(e.quantityKg),
-        outKg: 0,
+        inKg: removal ? 0 : num(e.quantityKg),
+        outKg: removal ? kg6(-num(e.quantityKg)) : 0,
         ref: null,
       });
     }

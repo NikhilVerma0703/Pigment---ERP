@@ -5,6 +5,7 @@ import { round } from "@/lib/formula/calc";
 import { savedDay } from "@/lib/formula/saved";
 import { formulaAddition, productionPigmentUsage, sumBy, type FormulaAddition, type Usage } from "@/lib/stock/consumption";
 import { DEFAULT_ANALYTICS_RANGE } from "@/lib/stock/constants";
+import { getPigmentOptions } from "@/lib/production/queries";
 import type { Suggestion } from "@/lib/suggestions";
 
 export interface StockRow {
@@ -13,19 +14,32 @@ export interface StockRow {
   color: string;
   /** First manual stock entered. */
   initialKg: number;
-  /** Later manual additions and adjustments (adjustments may be negative). */
+  /** Later manual additions (Stock entry, Adjust → Add stock). */
   manualKg: number;
   /** Added by Formula Creation (the formula's produced quantity). */
   formulaKg: number;
-  /** initial + manual + formula. */
+  /** initial + manual additions + formula. */
   totalKg: number;
-  /** Used in Daily Production. */
+  /** Used in Daily Production (Pigment Packing Details), automatically. */
+  productionConsumedKg: number;
+  /** Removed by hand (Adjust → Remove stock). */
+  manualConsumedKg: number;
+  /** Total Consumed: production + manual. */
   consumedKg: number;
   remainingKg: number;
   /** Minimum Stock Level in kg, or null when not set. */
   minStockKg: number | null;
-  /** Consumed within the analytics range. */
+  /** Consumed within the analytics range (production + manual). */
   periodConsumedKg: number;
+}
+
+/** A manual consumption: stock removed with Adjust → Remove stock. */
+export interface ManualUse {
+  nameKey: string;
+  name: string;
+  /** yyyy-mm-dd */
+  date: string;
+  kg: number;
 }
 
 export interface NamedKg {
@@ -52,7 +66,10 @@ export interface StockPageData {
   /** Most consumed within the analytics range. */
   topPigments: NamedKg[];
   topMaterials: NamedKg[];
+  /** Stock entry names: every formula, then every other pigment/colour on the stock list. */
   pigmentSuggestions: Suggestion[];
+  /** Also offered there: names used in Daily Production that are not on the stock list yet. */
+  untrackedSuggestions: Suggestion[];
 }
 
 const TREND_SERIES = 5;
@@ -77,7 +94,7 @@ export async function loadPigmentLedger() {
         nameKey: true,
         color: true,
         minStockKg: true,
-        entries: { select: { kind: true, quantityKg: true } },
+        entries: { select: { kind: true, quantityKg: true, date: true } },
       },
       orderBy: { name: "asc" },
     }),
@@ -131,13 +148,23 @@ export async function loadPigmentLedger() {
   const formulaByKey = sumBy(formulaAdds, (a) => a.nameKey, (a) => a.kg);
   const productionByKey = sumBy(productionUses.filter((u) => stockKeys.has(u.nameKey)), (u) => u.nameKey, (u) => u.kg);
 
+  // Manual entries: INITIAL and ADDITION add stock; an ADJUSTMENT adds when
+  // positive and is manual consumption when negative (Adjust → Remove stock).
+  const isRemoval = (e: { kind: string; quantityKg: { toString(): string } }) => e.kind === "ADJUSTMENT" && num(e.quantityKg) < 0;
+  const manualUses: ManualUse[] = stocks.flatMap((s) =>
+    s.entries.filter(isRemoval).map((e) => ({ nameKey: s.nameKey, name: s.name, date: ymd(e.date), kg: round(-num(e.quantityKg), 6) })),
+  );
+  const manualByKey = sumBy(manualUses, (u) => u.nameKey, (u) => u.kg);
+
   const stockRows: StockRow[] = stocks.map((s) => {
-    const entryKg = (kinds: string[]) => s.entries.filter((e) => kinds.includes(e.kind)).reduce((sum, e) => sum + num(e.quantityKg), 0);
-    const initialKg = round(entryKg(["INITIAL"]), 6);
-    const manualKg = round(entryKg(["ADDITION", "ADJUSTMENT"]), 6);
+    const entryKg = (keep: (e: (typeof s.entries)[number]) => boolean) => s.entries.filter(keep).reduce((sum, e) => sum + num(e.quantityKg), 0);
+    const initialKg = round(entryKg((e) => e.kind === "INITIAL"), 6);
+    const manualKg = round(entryKg((e) => e.kind === "ADDITION" || (e.kind === "ADJUSTMENT" && !isRemoval(e))), 6);
     const formulaKg = formulaByKey.get(s.nameKey) ?? 0;
     const totalKg = round(initialKg + manualKg + formulaKg, 6);
-    const consumedKg = productionByKey.get(s.nameKey) ?? 0;
+    const productionConsumedKg = productionByKey.get(s.nameKey) ?? 0;
+    const manualConsumedKg = manualByKey.get(s.nameKey) ?? 0;
+    const consumedKg = round(productionConsumedKg + manualConsumedKg, 6);
     return {
       id: s.id,
       name: s.name,
@@ -146,6 +173,8 @@ export async function loadPigmentLedger() {
       manualKg,
       formulaKg,
       totalKg,
+      productionConsumedKg,
+      manualConsumedKg,
       consumedKg,
       remainingKg: round(totalKg - consumedKg, 6),
       minStockKg: s.minStockKg === null ? null : num(s.minStockKg),
@@ -153,13 +182,16 @@ export async function loadPigmentLedger() {
     };
   });
 
-  return { stocks, records, formulaAdds, productionUses, stockKeys, stockRows };
+  return { stocks, records, formulaAdds, productionUses, manualUses, stockKeys, stockRows };
 }
 
 export async function getStockPageData(rangeDays: number = DEFAULT_ANALYTICS_RANGE): Promise<StockPageData> {
-  const { stocks, records, productionUses, stockKeys, stockRows } = await loadPigmentLedger();
-  // Consumption is Daily Production only.
-  const tracked = productionUses.filter((u) => stockKeys.has(u.nameKey));
+  const { stocks, records, productionUses, manualUses, stockKeys, stockRows } = await loadPigmentLedger();
+  // Consumption of stock-list pigments: Daily Production use plus manual consumption.
+  const tracked: { nameKey: string; date: string; kg: number }[] = [
+    ...productionUses.filter((u) => stockKeys.has(u.nameKey)),
+    ...manualUses,
+  ];
   const nameByKey = new Map(stocks.map((s) => [s.nameKey, s.name]));
 
   const untrackedTotals = sumBy(
@@ -219,19 +251,10 @@ export async function getStockPageData(rangeDays: number = DEFAULT_ANALYTICS_RAN
     }));
 
   // ---- Suggestions for the stock name field ------------------------------
-  const formulaNames = await prisma.formula.findMany({ select: { id: true, name: true }, distinct: ["nameKey"], orderBy: [{ nameKey: "asc" }, { createdAt: "desc" }] });
-  const seen = new Set<string>();
-  const pigmentSuggestions: Suggestion[] = [];
-  for (const f of formulaNames) {
-    const k = f.name.trim().toLowerCase();
-    if (!seen.has(k)) (seen.add(k), pigmentSuggestions.push({ kind: "formula", id: f.id, name: f.name }));
-  }
-  for (const [k, name] of untrackedNames) {
-    if (!seen.has(k)) (seen.add(k), pigmentSuggestions.push({ kind: "color", id: k, name }));
-  }
-  for (const s of stocks) {
-    if (!seen.has(s.nameKey)) (seen.add(s.nameKey), pigmentSuggestions.push({ kind: "color", id: s.id, name: s.name }));
-  }
+  const pigmentSuggestions = await getPigmentOptions();
+  const untrackedSuggestions: Suggestion[] = [...untrackedNames]
+    .filter(([k]) => !stockKeys.has(k))
+    .map(([k, name]) => ({ kind: "color" as const, id: `untracked-${k}`, name }));
 
   return {
     stocks: stockRows,
@@ -249,5 +272,6 @@ export async function getStockPageData(rangeDays: number = DEFAULT_ANALYTICS_RAN
       .slice(0, TOP_N)
       .map(([key, kg]) => ({ name: materialNames.get(key) ?? key, kg })),
     pigmentSuggestions,
+    untrackedSuggestions,
   };
 }

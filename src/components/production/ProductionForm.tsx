@@ -23,9 +23,9 @@ import { MixerSection } from "@/components/production/MixerSection";
 import { defaultMaterials } from "@/components/production/MaterialsConsumption";
 import { EditBanner } from "@/components/ui/EditBanner";
 import { SuggestCombobox } from "@/components/ui/SuggestCombobox";
-import { useFormulaNames } from "@/components/formula/useFormulaNames";
+import { usePigmentNames } from "@/components/formula/useFormulaNames";
 import { MAX_REGULAR_MIXERS, MIXER_SLOTS, ROYMIX_INDEX, ROYMIX_LABEL } from "@/lib/production/constants";
-import { NOT_A_FORMULA, nonFormulaPigmentPaths, savedPigmentKeys } from "@/lib/production/formula-pigments";
+import { NOT_ON_LIST, savedPigmentKeys, unknownPigmentPaths } from "@/lib/production/formula-pigments";
 import type { ProductionSuggestions } from "@/lib/production/queries";
 import { activeMixerSlots, mixerHasDetails, productionInputSchema, type ProductionInput } from "@/lib/production/schema";
 import type { Suggestion } from "@/lib/suggestions";
@@ -73,18 +73,18 @@ export function ProductionForm({
 }) {
   const router = useRouter();
   const [saving, startSaving] = useTransition();
-  const formulaNames = useFormulaNames(suggestions.pigments);
+  const formulaNames = usePigmentNames(suggestions.pigments);
 
-  // Pigment/Color Used must be a formula. An edited record may keep the names
+  // Pigment/Color Used must be a formula or a stock-list pigment/colour. An edited record may keep the names
   // it was saved with (records from before this rule can hold other names).
   const allowedKeys = useRef<Set<string>>(new Set());
   allowedKeys.current = new Set([...formulaNames.map((s) => nameKey(s.name)), ...(editing ? savedPigmentKeys(editing.values) : [])]);
   const resolver = useCallback<Resolver<ProductionInput>>(async (values, context, options) => {
     const result = await zodResolverFor(values, context, options);
-    const bad = nonFormulaPigmentPaths(values, allowedKeys.current);
+    const bad = unknownPigmentPaths(values, allowedKeys.current);
     if (bad.length === 0) return result;
     const errors: FieldErrors<ProductionInput> = { ...result.errors };
-    for (const path of bad) if (!get(errors, path)) set(errors, path, { type: "formula", message: NOT_A_FORMULA });
+    for (const path of bad) if (!get(errors, path)) set(errors, path, { type: "formula", message: NOT_ON_LIST });
     return { values: {}, errors };
   }, []);
   const materialSuggestions = {

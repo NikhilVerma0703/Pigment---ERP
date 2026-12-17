@@ -94,7 +94,8 @@ export type AdjustStockResult = { ok: true; newRemainingHint: string } | { ok: f
 
 /**
  * ADJUST STOCK — adds to or removes from one pigment's stock, with an optional
- * note. "Add" is recorded as an ADDITION, "Remove" as a negative ADJUSTMENT.
+ * note. "Add" is recorded as an ADDITION (a Manual Addition), "Remove" as a
+ * negative ADJUSTMENT, which counts as Manual Consumption (Total Consumed).
  * A new entry is written each time; nothing existing is overwritten, so the
  * transaction history (and every consumption record) stays intact.
  */

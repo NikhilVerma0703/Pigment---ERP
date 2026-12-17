@@ -28,7 +28,9 @@ src/app/                    routes — one folder per sidebar section
   api/search/export/        GET → filtered results as .xlsx
   reports/                  page.tsx (three tabs)
   api/reports/download/     GET → report .xlsx for a type and period
-  api/formula-names/        GET → every formula name A–Z (Pigment/Color Used, re-read on focus)
+  api/formula-names/        GET → every formula name A–Z (Formula Creation's taken names, re-read on focus)
+  api/pigment-names/        GET → every formula, then every other stock-list pigment/colour, A–Z
+                            (Pigment/Color Used and the Stock entry list, re-read on focus)
 src/components/layout/      Sidebar, nav-items, PageHeader, ComingSoon
 src/components/ui/          SuggestCombobox — free-text input with suggestions;
                             DownloadPdfButton
@@ -96,38 +98,61 @@ prisma/                     schema.prisma + migrations/
   only changes the form: nothing is saved until "Save Production Record".
 - Blank rows are not saved: an untouched pigment row, a standard material with no
   quantity, an empty "+ Add/Others" row.
-- Pigment/Color Used (each mixer's rows and every cycle-change entry's rows) is chosen from the
-  formulas in Formula Creation: every formula name, once each, A–Z, read from the database with
-  no limit (`getFormulaNameOptions`). Typing filters the list (names starting with the text
-  first, then names containing it). The open form re-reads the list (`/api/formula-names`)
-  whenever its tab regains focus, so a formula created meanwhile appears without a reload.
-- Only formula names are accepted, by the form and again by the save action ("Choose a formula
-  from the list"); a name is stored as the formula spells it and linked to the latest formula of
-  that name (`formula_id`). Editing a record saved before this rule keeps any non-formula names
-  it already holds, but cannot add new ones.
+- Pigment/Color Used (each mixer's rows and every cycle-change entry's rows) is chosen from every
+  formula in Formula Creation (once each, A–Z), then every other pigment/colour on the stock list
+  (A–Z) — ready-made colours bought in and added in Stocks and Consumption (e.g. Black) — read
+  from the database with no limit (`getPigmentOptions`). Typing filters the list (names starting
+  with the text first, then names containing it). The open form re-reads the list
+  (`/api/pigment-names`) whenever its tab regains focus, so a formula or colour added meanwhile
+  appears without a reload.
+- Only those names are accepted, by the form and again by the save action ("Choose a formula or
+  stock pigment/color from the list"), so every use is a stock item and is deducted. A name is
+  stored as the formula (or stock list) spells it; a formula is linked to the latest formula of
+  that name (`formula_id`). Editing a record saved before this rule keeps any other names it
+  already holds, but cannot add new ones.
 
 ## Stocks and Consumption rules (`src/lib/stock/consumption.ts`, `loadPigmentLedger`)
 
 - Stock is kept for pigments/colours and formulas only (materials are consumption-only).
+- Stock entry ("+ Add" rows): Pigment/Color Name lists every formula (A–Z), then every other
+  pigment/colour on the stock list, then names used in Daily Production that are not on it yet —
+  all of them, re-read when the tab regains focus. Any other name can be typed ("New
+  pigment/color"), e.g. a market colour such as Black; stock entries are not limited to formulas.
+  A name already on the list adds to its stock (case and extra spaces ignored); a new name
+  creates it, and it can then be used in Pigment Packing Details.
 - The page shows stock as the Stock Summary table (S.No., Pigment/Color, Initial Stock, Manual
-  Additions, From Formulas, Total Stock, Consumed, Remaining, Remaining %, Adjust, History), with
-  no colour swatches. Each stock row still stores a colour (`pigment_stocks.color`), shown only in
-  Searching → Stock & Pigment Consumption.
-- Total Stock = Initial stock + Manual additions (± adjustments) + Formula production.
+  Additions, From Formulas, Total Stock, Used in Production, Manual Consumption, Total Consumed,
+  Remaining, Remaining %, Adjust, History), with no colour swatches. Each stock row still stores a
+  colour (`pigment_stocks.color`), shown only in Searching → Stock & Pigment Consumption.
+- A Pigment/Color search above the table (every name on the stock list) narrows the rows: any
+  part of the name, or the one row whose name is picked. Rows keep their S.No., Adjust and
+  History; the footer totals the rows shown.
+- Total Stock = Initial Stock + Manual Additions + Production from Formulas.
   - Manual movements are `pigment_stock_entries` rows: INITIAL (a pigment's first quantity),
-    ADDITION, ADJUSTMENT (signed). The Stock Summary table's Adjust writes a new row; nothing is
-    overwritten.
+    ADDITION (later entries, Adjust → + Add stock), ADJUSTMENT (signed; Adjust → − Remove stock
+    writes a negative one). The Stock Summary table's Adjust writes a new row; nothing is
+    overwritten. Kg and Gm are stored converted to kg.
   - Formula Creation adds stock: every saved formula adds its Total Quantity Required to its own
     name's stock (a stock row is created on first save). Its ingredients are not deducted. Formula
     names are unique, so a formula is not saved again for a new production: further production of
     it is added with the Stock Summary's Adjust (+ Add stock).
-- Total Consumed = Daily Production only (per-cycle quantity × cycles run, as before).
+- Total Consumed = Manual Consumption + Daily Production use.
+  - Manual Consumption: negative adjustments (Adjust → − Remove stock). They no longer reduce
+    Total Stock.
+  - Daily Production use is automatic: every Pigment/Color Used row of every mixer and every
+    cycle-change entry, per-cycle quantity × the cycles it ran (total cycles, a change entry's
+    own range, base rows the cycles no change covers).
 - Remaining = Total Stock − Total Consumed (negative shows as Short).
 - Formula production and consumption are read from their own records, never copied into stock
-  rows, so re-reading or re-saving can never add or deduct twice.
+  rows, so re-reading or re-saving can never add or deduct twice; editing or deleting a formula
+  or a production record changes stock with it.
 - Transaction history: Searching → Stock & Pigment Consumption (also the History link on each
-  Stock Summary row), with the running balance after each transaction.
-- Dashboard → Pigment Details Search: current stock plus the latest formula saved under the name.
+  Stock Summary row), with the running balance after each transaction. A removal shows as
+  "Manual consumption" under Consumed.
+- Dashboard → Pigment Details Search (and its PDF): current stock, split into used in production
+  and manual consumption, plus the latest formula saved under the name. Today's Pigment
+  Consumption includes stock removed by hand today. The Stock report's Current Stock sheet has
+  the same columns as the Stock Summary.
 
 ## Searching (`src/lib/search`)
 

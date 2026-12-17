@@ -14,8 +14,9 @@ export { emptyPigment };
 
 /** S.No. / Pigment-Color Used / Measurement Unit / Quantity Used, with + Add.
  *  Used for a mixer's Pigment/Color Details and for each cycle-change entry.
- *  Pigment/Color Used is picked from every formula in Formula Creation (A–Z,
- *  filtered as you type); the form rejects a name that is not one of them. */
+ *  Pigment/Color Used is picked from every formula in Formula Creation, then
+ *  every other pigment/colour on the stock list (each A–Z, filtered as you
+ *  type); the form rejects a name that is not one of them. */
 export function PigmentTable({
   name,
   suggestions,
@@ -68,8 +69,8 @@ export function PigmentTable({
                           suggestions={suggestions}
                           invalid={!!rowErrors?.name}
                           maxShown={Infinity}
-                          noMatchLabel="No formula matches. Create it in Formula Creation first."
-                          placeholder="Search formulas"
+                          noMatchLabel="No match. Create the formula in Formula Creation, or add the color in Stocks and Consumption."
+                          placeholder="Search formulas and colors"
                           aria-label={`${label} pigment/color for row ${index + 1}`}
                         />
                       )}

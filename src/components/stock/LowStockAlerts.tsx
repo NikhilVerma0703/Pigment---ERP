@@ -48,7 +48,7 @@ export function LowStockAlerts({ stocks }: { stocks: StockRow[] }) {
             <tr>
               <th className="px-3 py-2 text-left">Pigment/Color Name</th>
               <th className="px-3 py-2 text-right">Total Stock</th>
-              <th className="px-3 py-2 text-right">Consumed</th>
+              <th className="px-3 py-2 text-right">Total Consumed</th>
               <th className="px-3 py-2 text-right">Remaining Stock</th>
               <th className="w-44 px-3 py-2 text-right">Minimum Stock Level</th>
               <th className="px-3 py-2 text-left">Status</th>

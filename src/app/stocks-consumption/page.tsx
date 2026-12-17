@@ -29,7 +29,7 @@ export default async function StocksConsumptionPage({
       {/* 1. Pigment/Color stock */}
       <section className="card p-5">
         <h2 className="mb-4 text-base font-semibold text-pacific-dark">Stock</h2>
-        <StockEntryForm suggestions={data.pigmentSuggestions} />
+        <StockEntryForm suggestions={data.pigmentSuggestions} untracked={data.untrackedSuggestions} />
 
         <h3 className="mb-3 mt-8 text-sm font-semibold text-gray-800">Stock Summary</h3>
         {data.stocks.length === 0 ? (
@@ -37,7 +37,7 @@ export default async function StocksConsumptionPage({
             No pigment stock yet. Add pigments above to start tracking.
           </p>
         ) : (
-          <StockTable stocks={data.stocks} />
+          <StockTable stocks={data.stocks} kinds={data.pigmentSuggestions} />
         )}
         <UntrackedNotice untracked={data.untracked} />
       </section>

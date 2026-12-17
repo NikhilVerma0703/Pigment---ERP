@@ -1,11 +1,12 @@
-// Pigment/Color Used takes a formula from Formula Creation. Pure and shared by
-// the Daily Production form (its resolver) and the save action, so both
-// accept and reject the same names.
+// Pigment/Color Used takes a formula from Formula Creation or a pigment/colour
+// on the stock list (Stocks and Consumption). Pure and shared by the Daily
+// Production form (its resolver) and the save action, so both accept and
+// reject the same names.
 
 import { activeMixerSlots, type PigmentRowInput, type ProductionInput } from "@/lib/production/schema";
 import { nameKey } from "@/lib/utils";
 
-export const NOT_A_FORMULA = "Choose a formula from the list";
+export const NOT_ON_LIST = "Choose a formula or stock pigment/color from the list";
 
 type PigmentFields = Pick<ProductionInput, "mixersUsed" | "roymixUsed" | "mixers">;
 
@@ -27,14 +28,14 @@ export function pigmentFields(v: PigmentFields): { path: string; name: string }[
 }
 
 /** The fields whose name is not in `allowed` (case-insensitive name keys). */
-export function nonFormulaPigmentPaths(v: PigmentFields, allowed: ReadonlySet<string>): string[] {
+export function unknownPigmentPaths(v: PigmentFields, allowed: ReadonlySet<string>): string[] {
   return pigmentFields(v)
     .filter((f) => !allowed.has(nameKey(f.name)))
     .map((f) => f.path);
 }
 
 /** Name keys of every pigment in a saved record's form values: an edited record
- *  may keep names it was saved with before this rule, even if they are not formulas. */
+ *  may keep names it was saved with before this rule, even if they are not on the list. */
 export function savedPigmentKeys(v: ProductionInput): Set<string> {
   const keys = new Set<string>();
   for (const m of v.mixers) {

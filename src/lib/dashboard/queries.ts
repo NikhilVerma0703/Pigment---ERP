@@ -3,7 +3,7 @@ import { addDays, format, startOfDay } from "date-fns";
 import { prisma } from "@/lib/prisma";
 import { round } from "@/lib/formula/calc";
 import { sumBy } from "@/lib/stock/consumption";
-import { loadPigmentLedger } from "@/lib/stock/queries";
+import { loadPigmentLedger, type StockRow } from "@/lib/stock/queries";
 import { nameKey } from "@/lib/utils";
 
 export interface NamedKg {
@@ -39,7 +39,14 @@ export interface DashboardData {
 export interface PigmentDetail {
   name: string;
   /** Null when the name is not on the stock list. */
-  stock: { totalKg: number; consumedKg: number; remainingKg: number; formulaKg: number } | null;
+  stock: {
+    totalKg: number;
+    formulaKg: number;
+    productionConsumedKg: number;
+    manualConsumedKg: number;
+    consumedKg: number;
+    remainingKg: number;
+  } | null;
   /** The latest saved formula of this name, or null if it was never created as a formula. */
   formula: {
     id: string;
@@ -76,7 +83,7 @@ export async function getDashboardData(pigment?: string): Promise<DashboardData>
     prisma.productionRecord.count({ where: { date: todayDate } }),
     prisma.pigmentStock.findMany({ where: { createdAt: { gte: startOfDay(now) } }, select: { name: true }, orderBy: { name: "asc" } }),
     prisma.pigmentStockEntry.findMany({
-      where: { date: todayDate, pigment: { createdAt: { lt: startOfDay(now) } } },
+      where: { date: todayDate, quantityKg: { gt: 0 }, pigment: { createdAt: { lt: startOfDay(now) } } },
       select: { pigment: { select: { name: true } } },
     }),
     prisma.productionRecord.findMany({
@@ -85,8 +92,9 @@ export async function getDashboardData(pigment?: string): Promise<DashboardData>
     }),
   ]);
 
-  // Today's pigment consumption: Daily Production only (formulas add stock).
-  const usesToday = ledger.productionUses.filter((u) => u.date === today);
+  // Today's pigment consumption: Daily Production use plus stock removed by
+  // hand today (formulas add stock, they do not consume it).
+  const usesToday = [...ledger.productionUses, ...ledger.manualUses].filter((u) => u.date === today);
   const pigmentNames = new Map(usesToday.map((u) => [u.nameKey, u.name]));
   for (const s of ledger.stocks) if (pigmentNames.has(s.nameKey)) pigmentNames.set(s.nameKey, s.name);
   const pigments = [...sumBy(usesToday, (u) => u.nameKey, (u) => u.kg)]
@@ -124,7 +132,7 @@ export async function getDashboardData(pigment?: string): Promise<DashboardData>
  */
 async function getPigmentDetail(
   pigment: string,
-  stockRows: { name: string; totalKg: number; consumedKg: number; remainingKg: number; formulaKg: number }[],
+  stockRows: StockRow[],
   stocks: { nameKey: string }[],
 ): Promise<PigmentDetail | null> {
   const key = nameKey(pigment);
@@ -151,7 +159,14 @@ async function getPigmentDetail(
   return {
     name: row?.name ?? latest?.name ?? pigment,
     stock: row
-      ? { totalKg: row.totalKg, consumedKg: row.consumedKg, remainingKg: row.remainingKg, formulaKg: row.formulaKg }
+      ? {
+          totalKg: row.totalKg,
+          formulaKg: row.formulaKg,
+          productionConsumedKg: row.productionConsumedKg,
+          manualConsumedKg: row.manualConsumedKg,
+          consumedKg: row.consumedKg,
+          remainingKg: row.remainingKg,
+        }
       : null,
     formula: latest
       ? {

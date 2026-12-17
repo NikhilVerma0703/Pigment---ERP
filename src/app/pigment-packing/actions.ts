@@ -4,7 +4,7 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { slotMixer } from "@/lib/production/constants";
-import { NOT_A_FORMULA, nonFormulaPigmentPaths, pigmentFields } from "@/lib/production/formula-pigments";
+import { NOT_ON_LIST, pigmentFields, unknownPigmentPaths } from "@/lib/production/formula-pigments";
 import { isPercentCategory, materialSpec, percentQuantity, resinKg } from "@/lib/production/materials";
 import {
   activeMixerSlots,
@@ -31,11 +31,14 @@ export type SaveProductionResult =
  * is Yes, the Roymix Mixer (the form keeps every slot so changing either
  * field does not lose typing). Blank rows are dropped.
  *
- * Every Pigment/Color Used must be a formula from Formula Creation
- * (case-insensitive); it is stored under the formula's own spelling and linked
- * to the latest formula of that name. When editing, names the record was
- * already saved with are also accepted, so records from before this rule stay
- * editable.
+ * Every Pigment/Color Used must be a formula from Formula Creation or a
+ * pigment/colour on the stock list (e.g. a ready-made colour bought in and
+ * added in Stocks and Consumption), case-insensitive. It is stored under that
+ * spelling and, for a formula, linked to the latest formula of that name.
+ * Every such name has a stock row, so its use is deducted from stock (read
+ * from this record: editing or deleting it changes the deduction with it).
+ * When editing, names the record was already saved with are also accepted, so
+ * records from before this rule stay editable.
  */
 export async function saveProduction(raw: unknown, editId?: string): Promise<SaveProductionResult> {
   if (editId !== undefined && (typeof editId !== "string" || !editId || editId.length > 64)) {
@@ -52,19 +55,21 @@ export async function saveProduction(raw: unknown, editId?: string): Promise<Sav
   }
   const input = parsed.data;
 
+
   const usedKeys = [...new Set(pigmentFields(input).map((p) => nameKey(p.name)))];
-  const [knownFormulas, keptNames] = await Promise.all([
+  const [knownFormulas, knownStock, keptNames] = await Promise.all([
     prisma.formula.findMany({ where: { nameKey: { in: usedKeys } }, select: { nameKey: true }, distinct: ["nameKey"] }),
+    prisma.pigmentStock.findMany({ where: { nameKey: { in: usedKeys } }, select: { nameKey: true } }),
     editId
       ? prisma.productionPigment.findMany({ where: { mixer: { recordId: editId } }, select: { nameKey: true }, distinct: ["nameKey"] })
       : Promise.resolve([]),
   ]);
-  const notFormulas = nonFormulaPigmentPaths(input, new Set([...knownFormulas, ...keptNames].map((r) => r.nameKey)));
-  if (notFormulas.length > 0) {
+  const unknown = unknownPigmentPaths(input, new Set([...knownFormulas, ...knownStock, ...keptNames].map((r) => r.nameKey)));
+  if (unknown.length > 0) {
     return {
       ok: false,
-      error: "Pigment/Color Used must be a formula from Formula Creation.",
-      fieldErrors: Object.fromEntries(notFormulas.map((path) => [path, NOT_A_FORMULA])),
+      error: "Pigment/Color Used must be a formula from Formula Creation or a pigment/color on the stock list.",
+      fieldErrors: Object.fromEntries(unknown.map((path) => [path, NOT_ON_LIST])),
     };
   }
 
@@ -130,9 +135,13 @@ export async function saveProduction(raw: unknown, editId?: string): Promise<Sav
           orderBy: { createdAt: "asc" }, // later entries win below: the latest saved formula
         });
         const formulaByKey = new Map(formulas.map((f) => [f.nameKey, f]));
+        const stockNames = new Map(
+          (await tx.pigmentStock.findMany({ where: { nameKey: { in: [...pigmentKeys] } }, select: { name: true, nameKey: true } })).map((s) => [s.nameKey, s.name]),
+        );
+        // Stored as the formula (or the stock list) spells it, linked to the formula if it is one.
         const withFormula = <T extends { name: string; nameKey: string }>(row: T) => {
           const formula = formulaByKey.get(row.nameKey);
-          return { ...row, name: formula?.name ?? row.name, formulaId: formula?.id ?? null };
+          return { ...row, name: formula?.name ?? stockNames.get(row.nameKey) ?? row.name, formulaId: formula?.id ?? null };
         };
 
         // EDIT: the same record is updated in place and its mixers (with their
