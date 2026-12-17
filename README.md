@@ -175,8 +175,12 @@ prisma/                     schema.prisma + migrations/
   Formula Search has no date filter (formulas have no date).
 - Every result opens the complete saved record (formula or production) in a detail view.
 - Daily Production Search: a Slab Number filter finds the record whose Start … Stop range holds
-  that slab; results show Slab Numbers, Not Printed and Total Slabs (also in the Excel Records
-  sheet, as Start / Stop Slab Number, Slabs Not Printed, Total Number of Slabs).
+  that slab (the Start, the Stop or any number between). Below the results table each matching
+  record is then shown complete (`SlabMatches.tsx`): basic details, Slab Number Details, each
+  mixer's pigments, cycle changes and materials, with links to its Batch Details Report and Edit.
+  It combines with the other filters. Results show Slab Numbers, Not Printed and Total Slabs
+  (also in the Excel Records sheet, as Start / Stop Slab Number, Slabs Not Printed, Total Number
+  of Slabs).
 - "Download Excel" (`/api/search/export`) runs the same search with the applied filters and
   writes a detailed workbook: a summary sheet, line-level sheets and a Filters sheet.
 - Stock & Pigment Consumption: the running balance is computed over each pigment's whole

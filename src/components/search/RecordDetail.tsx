@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { FlaskConical, Loader2, X } from "lucide-react";
 import { fetchDetail, type DetailResult } from "@/app/searching/actions";
@@ -67,7 +67,7 @@ export function RecordDetailModal({ target, onClose }: { target: DetailRef | nul
           ) : result.type === "formula" ? (
             <FormulaView f={result.detail} />
           ) : (
-            <ProductionView p={result.detail} />
+            <ProductionRecordView p={result.detail} />
           )}
         </div>
       </div>
@@ -183,7 +183,11 @@ function PigmentLines({ rows }: { rows: PigmentLine[] }) {
   );
 }
 
-function ProductionView({ p }: { p: ProductionDetail }) {
+/** A Daily Production record in full: basic details, Slab Number Details, then
+ *  each mixer with its pigments (and cycle changes) and materials. Used by the
+ *  Review modal and by Searching's Slab Number results. */
+export function ProductionRecordView({ p }: { p: ProductionDetail }) {
+  const slabsId = useId();
   return (
     <div className="space-y-6">
       <Facts
@@ -199,8 +203,8 @@ function ProductionView({ p }: { p: ProductionDetail }) {
           ["Materials Consumed", `${formatQty(p.materialKg)} kg`],
         ]}
       />
-      <section aria-labelledby="review-slabs">
-        <h3 id="review-slabs" className="mb-2 text-sm font-semibold text-gray-800">Slab Number Details</h3>
+      <section aria-labelledby={slabsId}>
+        <h3 id={slabsId} className="mb-2 text-sm font-semibold text-gray-800">Slab Number Details</h3>
         {p.slabs ? (
           <Facts
             items={[

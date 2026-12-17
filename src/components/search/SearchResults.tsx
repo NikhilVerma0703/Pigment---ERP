@@ -6,7 +6,7 @@ import { format, parseISO } from "date-fns";
 import { DataTable, type Column } from "@/components/search/DataTable";
 import { RecordDetailModal } from "@/components/search/RecordDetail";
 import { formatQty } from "@/lib/formula/calc";
-import type { DetailRef, MaterialDaily, MaterialRow, PigmentSummary, PigmentTxn } from "@/lib/search/types";
+import type { DetailRef, MaterialDaily, MaterialRow, PigmentTxn } from "@/lib/search/types";
 import { cn } from "@/lib/utils";
 import { slabRange, type SlabDetails } from "@/lib/production/slabs";
 
@@ -72,7 +72,7 @@ export interface ProductionResultRow {
   materialKg: number;
 }
 
-export function ProductionResults({ rows }: { rows: ProductionResultRow[] }) {
+export function ProductionResults({ rows, emptyText }: { rows: ProductionResultRow[]; emptyText?: string }) {
   const router = useRouter();
   // A result opens its Batch Details Report page; "Back to Search" returns to this search.
   const openReport = (id: string) =>
@@ -98,7 +98,7 @@ export function ProductionResults({ rows }: { rows: ProductionResultRow[] }) {
         rows={rows}
         columns={columns}
         onRowClick={(r) => openReport(r.id)}
-        emptyText="No production records match these filters."
+        emptyText={emptyText ?? "No production records match these filters."}
       />
     </>
   );
@@ -114,7 +114,7 @@ const KIND = {
   production: { label: "Consumed", cls: "bg-amber-50 text-amber-700" },
 } as const;
 
-export function PigmentResults({ rows, summary }: { rows: PigmentTxn[]; summary: PigmentSummary[] }) {
+export function PigmentResults({ rows }: { rows: PigmentTxn[] }) {
   const { open, modal } = useDetail();
   const columns: Column<PigmentTxn>[] = [
     { key: "date", header: "Date", render: (t) => day(t.date), sort: (t) => t.date, className: "whitespace-nowrap" },
@@ -160,31 +160,6 @@ export function PigmentResults({ rows, summary }: { rows: PigmentTxn[]; summary:
   ];
   return (
     <div className="space-y-4">
-      {summary.length > 0 && (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3">
-          {summary.map((s) => (
-            <div key={s.name} className="rounded-lg border border-gray-200 bg-white p-3">
-              <div className="flex items-center gap-2">
-                <span className="h-6 w-6 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: s.color ?? "#e5e7eb" }} aria-hidden />
-                <span className="truncate font-semibold text-gray-900">{s.name}</span>
-              </div>
-              {s.tracked ? (
-                <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-                  <dt className="text-gray-500">Total Stock</dt><dd className="text-right tabular-nums">{kg(s.totalStockKg)}</dd>
-                  <dt className="text-gray-500">Consumed (all)</dt><dd className="text-right tabular-nums">{kg(s.consumedAllKg)}</dd>
-                  <dt className="font-semibold text-gray-700">Remaining</dt>
-                  <dd className={cn("text-right font-semibold tabular-nums", s.remainingKg < 0 ? "text-red-600" : "text-gray-900")}>{kg(s.remainingKg)}</dd>
-                  <dt className="text-gray-500">In these results</dt><dd className="text-right tabular-nums">{kg(s.consumedFilteredKg)}</dd>
-                </dl>
-              ) : (
-                <p className="mt-2 text-xs text-amber-700">
-                  Not on the stock list — consumed {kg(s.consumedFilteredKg)} in these results.
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
       <DataTable
         rows={rows}
         columns={columns}

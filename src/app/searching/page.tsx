@@ -4,10 +4,11 @@ import { BarChart3, Boxes, FlaskConical, Package } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { SearchFilters, type FilterField } from "@/components/search/SearchFilters";
 import { FormulaResults, MaterialResults, PigmentResults, ProductionResults } from "@/components/search/SearchResults";
+import { SlabMatches } from "@/components/search/SlabMatches";
 import { formatQty, type Unit } from "@/lib/formula/calc";
 import { FORMULA_TYPE_OPTIONS } from "@/lib/formula/constants";
 import { MIXER_FILTER_OPTIONS } from "@/lib/production/constants";
-import { parseFilters, parseTab, SEARCH_TABS, type SearchTab } from "@/lib/search/filters";
+import { filtersToQuery, parseFilters, parseTab, SEARCH_TABS, type SearchTab } from "@/lib/search/filters";
 import {
   getSearchSuggestions,
   searchFormulas,
@@ -87,7 +88,8 @@ async function results(tab: SearchTab, filters: Record<string, string>) {
       return { count: rows.length, node: <FormulaResults rows={rows} /> };
     }
     case "production": {
-      const rows = (await searchProduction(filters)).map((p) => {
+      const records = await searchProduction(filters);
+      const rows = records.map((p) => {
         const names = new Map<string, string>();
         for (const m of p.mixers)
           for (const l of [...m.pigments, ...m.changes.flatMap((c) => c.pigments)])
@@ -107,11 +109,25 @@ async function results(tab: SearchTab, filters: Record<string, string>) {
           materialKg: p.materialKg,
         };
       });
-      return { count: rows.length, node: <ProductionResults rows={rows} /> };
+      if (!filters.slab) return { count: rows.length, node: <ProductionResults rows={rows} /> };
+      // Slab Number: the records whose Start … Stop range holds it, listed and then shown complete.
+      const slab = Number(filters.slab);
+      return {
+        count: rows.length,
+        node: (
+          <div className="space-y-6">
+            <ProductionResults
+              rows={rows}
+              emptyText={`No production record has Slab Number ${slab} between its Start and Stop Slab Numbers${Object.keys(filters).length > 1 ? " (with the other filters applied)" : ""}.`}
+            />
+            <SlabMatches slab={slab} records={records} back={filtersToQuery("production", filters)} />
+          </div>
+        ),
+      };
     }
     case "pigments": {
-      const { rows, summary } = await searchPigments(filters);
-      return { count: rows.length, node: <PigmentResults rows={rows} summary={summary} /> };
+      const { rows } = await searchPigments(filters);
+      return { count: rows.length, node: <PigmentResults rows={rows} /> };
     }
     case "materials": {
       const { rows, daily, totals } = await searchMaterials(filters);
