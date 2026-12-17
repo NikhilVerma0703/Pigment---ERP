@@ -28,12 +28,13 @@ export function MixerSection({
   onCopyFrom?: (from: number) => void;
 }) {
   return (
-    <section className="card overflow-hidden">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-gray-200 bg-brand-50/60 px-5 py-3">
-        <h2 className="text-base font-bold text-brand-800">{label}</h2>
+    <section className="card overflow-hidden border-brand-300 shadow-md">
+      {/* A solid title bar marks where each mixer starts. */}
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-brand-600 px-5 py-3">
+        <h2 className="text-lg font-bold tracking-wide text-white">{label}</h2>
         {copySources.length > 0 && onCopyFrom && (
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Copy all details into ${label}`}>
-            <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">Copy All Details From</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-brand-100">Copy All Details From</span>
             {copySources.map((s) => (
               <button
                 key={s.index}
@@ -61,6 +62,15 @@ export function MixerSection({
         </div>
       </div>
     </section>
+  );
+}
+
+/** The break between two mixer sections: clear space with a dashed rule across the middle. */
+export function MixerDivider() {
+  return (
+    <div aria-hidden className="py-6 md:py-8">
+      <div className="border-t-2 border-dashed border-brand-300" />
+    </div>
   );
 }
 

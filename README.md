@@ -107,6 +107,8 @@ prisma/                     schema.prisma + migrations/
   Details Report and the exports.
 - "Number of Mixers Used" N shows the first N of Mixer-1, Mixer-2, Roymix Mixer. The form
   keeps all three while editing; only the first N are validated and saved.
+- Each mixer section starts with a solid title bar, and consecutive mixers are separated by a
+  wide gap with a dashed rule (`MixerDivider` in `MixerSection.tsx`).
 - Cycle changes: entering "How Many Times It Changed" generates that many entries, each
   prefilled with a copy of the mixer's pigment rows (independent afterwards). The first
   starts at cycle 1, the last ends at the total cycles, and typing a "To" starts the next

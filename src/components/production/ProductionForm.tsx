@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Controller,
@@ -19,7 +19,7 @@ import { Loader2, RotateCcw, Save } from "lucide-react";
 import { toast } from "sonner";
 import { saveProduction } from "@/app/pigment-packing/actions";
 import { emptyPigment } from "@/components/production/PigmentTable";
-import { MixerSection } from "@/components/production/MixerSection";
+import { MixerDivider, MixerSection } from "@/components/production/MixerSection";
 import { defaultMaterials } from "@/components/production/MaterialsConsumption";
 import { EditBanner } from "@/components/ui/EditBanner";
 import { SuggestCombobox } from "@/components/ui/SuggestCombobox";
@@ -411,18 +411,24 @@ export function ProductionForm({
             )}
           </div>
         ) : (
-          slots.map((i, k) => (
-            <MixerSection
-              key={`${i}-${copyRev[i] ?? 0}`}
-              index={i}
-              label={slotLabel(i)}
-              // Every mixer before this one can be copied in (the Roymix Mixer: every regular mixer).
-              copySources={slots.slice(0, k).map((s) => ({ index: s, label: slotLabel(s) }))}
-              onCopyFrom={(from) => copyMixer(from, i)}
-              pigmentSuggestions={formulaNames}
-              materialSuggestions={materialSuggestions}
-            />
-          ))
+          // A wide gap with a divider line between mixers, so each one reads as its own block.
+          <div>
+            {slots.map((i, k) => (
+              <Fragment key={i}>
+                {k > 0 && <MixerDivider />}
+                <MixerSection
+                  key={copyRev[i] ?? 0}
+                  index={i}
+                  label={slotLabel(i)}
+                  // Every mixer before this one can be copied in (the Roymix Mixer: every regular mixer).
+                  copySources={slots.slice(0, k).map((s) => ({ index: s, label: slotLabel(s) }))}
+                  onCopyFrom={(from) => copyMixer(from, i)}
+                  pigmentSuggestions={formulaNames}
+                  materialSuggestions={materialSuggestions}
+                />
+              </Fragment>
+            ))}
+          </div>
         )}
 
         {/* 3. Save */}
