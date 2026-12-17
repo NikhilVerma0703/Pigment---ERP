@@ -13,7 +13,9 @@ export type PigmentArrayName = `mixers.${number}.pigments` | `mixers.${number}.c
 export { emptyPigment };
 
 /** S.No. / Pigment-Color Used / Measurement Unit / Quantity Used, with + Add.
- *  Used for a mixer's Pigment/Color Details and for each cycle-change entry. */
+ *  Used for a mixer's Pigment/Color Details and for each cycle-change entry.
+ *  Pigment/Color Used is picked from every formula in Formula Creation (A–Z,
+ *  filtered as you type); the form rejects a name that is not one of them. */
 export function PigmentTable({
   name,
   suggestions,
@@ -65,8 +67,9 @@ export function PigmentTable({
                           onBlur={f.onBlur}
                           suggestions={suggestions}
                           invalid={!!rowErrors?.name}
-                          newLabel="New color"
-                          placeholder="Select formula or type a color"
+                          maxShown={Infinity}
+                          noMatchLabel="No formula matches. Create it in Formula Creation first."
+                          placeholder="Search formulas"
                           aria-label={`${label} pigment/color for row ${index + 1}`}
                         />
                       )}

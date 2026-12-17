@@ -6,7 +6,7 @@ export interface ProductionSuggestions {
   batchNumbers: Suggestion[];
   locNumbers: Suggestion[];
   designNames: Suggestion[];
-  /** Saved formulas first, then colours typed by hand on earlier records. */
+  /** Pigment/Color Used: every formula name from Formula Creation, A–Z. */
   pigments: Suggestion[];
   /** Names entered under "+ Add/Others" on earlier records. */
   otherMaterials: Suggestion[];
@@ -32,18 +32,28 @@ function uniqueByKey(rows: { name: string; nameKey: string }[]): string[] {
   return [...seen.values()];
 }
 
+/**
+ * Every formula saved in Formula Creation, one option per name (a name saved
+ * more than once is offered once, spelt as its latest save), sorted A–Z. Read
+ * fresh on every call: no limit and no cache, so a new formula appears at once.
+ */
+export async function getFormulaNameOptions(): Promise<Suggestion[]> {
+  const formulas = await prisma.formula.findMany({
+    select: { id: true, name: true, nameKey: true },
+    distinct: ["nameKey"],
+    orderBy: [{ nameKey: "asc" }, { createdAt: "desc" }],
+  });
+  return formulas
+    .map((f) => ({ kind: "formula" as const, id: f.id, name: f.name }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base", numeric: true }));
+}
+
 export async function getProductionSuggestions(): Promise<ProductionSuggestions> {
-  const [batchNumbers, locNumbers, designNames, formulas, colors, others, entryNames, entryColors] = await Promise.all([
+  const [batchNumbers, locNumbers, designNames, pigments, others, entryNames, entryColors] = await Promise.all([
     distinct("batchNumber"),
     distinct("locNumber"),
     distinct("designName"),
-    prisma.formula.findMany({ select: { id: true, name: true, nameKey: true }, distinct: ["nameKey"], orderBy: [{ nameKey: "asc" }, { createdAt: "desc" }] }),
-    prisma.productionPigment.findMany({
-      where: { formulaId: null },
-      select: { name: true, nameKey: true },
-      distinct: ["nameKey"],
-      orderBy: { nameKey: "asc" },
-    }),
+    getFormulaNameOptions(),
     prisma.productionMaterial.findMany({
       where: { isStandard: false },
       select: { name: true, nameKey: true },
@@ -64,18 +74,11 @@ export async function getProductionSuggestions(): Promise<ProductionSuggestions>
     }),
   ]);
 
-  // A hand-typed colour that has since been saved as a formula is offered once, as the formula.
-  const formulaKeys = new Set(formulas.map((f) => f.nameKey));
-  const colorNames = uniqueByKey(colors.filter((c) => !formulaKeys.has(c.nameKey)));
-
   return {
     batchNumbers: valueSuggestions(batchNumbers),
     locNumbers: valueSuggestions(locNumbers),
     designNames: valueSuggestions(designNames),
-    pigments: [
-      ...formulas.map((f) => ({ kind: "formula" as const, id: f.id, name: f.name })),
-      ...colorNames.map((n) => ({ kind: "color" as const, id: n, name: n })),
-    ],
+    pigments,
     otherMaterials: uniqueByKey(others).map((n) => ({ kind: "material" as const, id: n, name: n })),
     materialNames: entryNames.reduce<Record<string, Suggestion[]>>((acc, e) => {
       (acc[e.category] ??= []).push({ kind: "value", id: e.itemName!, name: e.itemName! });

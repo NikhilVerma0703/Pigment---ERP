@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { slotMixer } from "@/lib/production/constants";
+import { NOT_A_FORMULA, nonFormulaPigmentPaths, pigmentFields } from "@/lib/production/formula-pigments";
 import { isPercentCategory, materialSpec, percentQuantity, resinKg } from "@/lib/production/materials";
 import {
   activeMixerSlots,
@@ -28,9 +29,13 @@ export type SaveProductionResult =
  *
  * Only the active mixers are saved: Mixer 1 … Mixer N and, when Roymix Used
  * is Yes, the Roymix Mixer (the form keeps every slot so changing either
- * field does not lose typing). Blank rows are dropped. A
- * pigment whose name matches a saved formula (case-insensitive) is linked to
- * that formula; any other name is stored as a hand-entered colour.
+ * field does not lose typing). Blank rows are dropped.
+ *
+ * Every Pigment/Color Used must be a formula from Formula Creation
+ * (case-insensitive); it is stored under the formula's own spelling and linked
+ * to the latest formula of that name. When editing, names the record was
+ * already saved with are also accepted, so records from before this rule stay
+ * editable.
  */
 export async function saveProduction(raw: unknown, editId?: string): Promise<SaveProductionResult> {
   if (editId !== undefined && (typeof editId !== "string" || !editId || editId.length > 64)) {
@@ -46,6 +51,23 @@ export async function saveProduction(raw: unknown, editId?: string): Promise<Sav
     return { ok: false, error: "Please correct the highlighted fields.", fieldErrors };
   }
   const input = parsed.data;
+
+  const usedKeys = [...new Set(pigmentFields(input).map((p) => nameKey(p.name)))];
+  const [knownFormulas, keptNames] = await Promise.all([
+    prisma.formula.findMany({ where: { nameKey: { in: usedKeys } }, select: { nameKey: true }, distinct: ["nameKey"] }),
+    editId
+      ? prisma.productionPigment.findMany({ where: { mixer: { recordId: editId } }, select: { nameKey: true }, distinct: ["nameKey"] })
+      : Promise.resolve([]),
+  ]);
+  const notFormulas = nonFormulaPigmentPaths(input, new Set([...knownFormulas, ...keptNames].map((r) => r.nameKey)));
+  if (notFormulas.length > 0) {
+    return {
+      ok: false,
+      error: "Pigment/Color Used must be a formula from Formula Creation.",
+      fieldErrors: Object.fromEntries(notFormulas.map((path) => [path, NOT_A_FORMULA])),
+    };
+  }
+
   const mixers = activeMixerSlots(input.mixersUsed, input.roymixUsed).map((slot) => ({
     ...input.mixers[slot],
     ...slotMixer(slot),
@@ -104,14 +126,14 @@ export async function saveProduction(raw: unknown, editId?: string): Promise<Sav
         }
         const formulas = await tx.formula.findMany({
           where: { nameKey: { in: [...pigmentKeys] } },
-          select: { id: true, nameKey: true },
+          select: { id: true, name: true, nameKey: true },
           orderBy: { createdAt: "asc" }, // later entries win below: the latest saved formula
         });
-        const formulaByKey = new Map(formulas.map((f) => [f.nameKey, f.id]));
-        const withFormula = <T extends { nameKey: string }>(row: T) => ({
-          ...row,
-          formulaId: formulaByKey.get(row.nameKey) ?? null,
-        });
+        const formulaByKey = new Map(formulas.map((f) => [f.nameKey, f]));
+        const withFormula = <T extends { name: string; nameKey: string }>(row: T) => {
+          const formula = formulaByKey.get(row.nameKey);
+          return { ...row, name: formula?.name ?? row.name, formulaId: formula?.id ?? null };
+        };
 
         // EDIT: the same record is updated in place and its mixers (with their
         // pigments, cycle changes and materials) are replaced, so nothing is

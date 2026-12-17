@@ -28,6 +28,7 @@ src/app/                    routes — one folder per sidebar section
   api/search/export/        GET → filtered results as .xlsx
   reports/                  page.tsx (three tabs)
   api/reports/download/     GET → report .xlsx for a type and period
+  api/formula-names/        GET → every formula name A–Z (Pigment/Color Used, re-read on focus)
 src/components/layout/      Sidebar, nav-items, PageHeader, ComingSoon
 src/components/ui/          SuggestCombobox — free-text input with suggestions;
                             DownloadPdfButton
@@ -80,7 +81,15 @@ prisma/                     schema.prisma + migrations/
   total; each needs at least one pigment.
 - Blank rows are not saved: an untouched pigment row, a standard material with no
   quantity, an empty "+ Add/Others" row.
-- A pigment whose name matches a saved formula is linked to it (`formula_id`).
+- Pigment/Color Used (each mixer's rows and every cycle-change entry's rows) is chosen from the
+  formulas in Formula Creation: every formula name, once each, A–Z, read from the database with
+  no limit (`getFormulaNameOptions`). Typing filters the list (names starting with the text
+  first, then names containing it). The open form re-reads the list (`/api/formula-names`)
+  whenever its tab regains focus, so a formula created meanwhile appears without a reload.
+- Only formula names are accepted, by the form and again by the save action ("Choose a formula
+  from the list"); a name is stored as the formula spells it and linked to the latest formula of
+  that name (`formula_id`). Editing a record saved before this rule keeps any non-formula names
+  it already holds, but cannot add new ones.
 
 ## Stocks and Consumption rules (`src/lib/stock/consumption.ts`, `loadPigmentLedger`)
 

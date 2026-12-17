@@ -32,6 +32,8 @@ interface Props {
   /** For a field that only accepts listed names (a filter): shown instead of
    *  the "new value" row, and only when nothing matches. */
   noMatchLabel?: string;
+  /** How many matches the list shows (default 50); Infinity shows them all. */
+  maxShown?: number;
 }
 
 /**
@@ -55,6 +57,7 @@ export const SuggestCombobox = forwardRef<HTMLInputElement, Props>(function Sugg
     newLabel = "New value",
     onSelect,
     noMatchLabel,
+    maxShown = MAX_SHOWN,
     "aria-label": ariaLabel,
   },
   forwardedRef,
@@ -83,10 +86,10 @@ export const SuggestCombobox = forwardRef<HTMLInputElement, Props>(function Sugg
         const bp = nameKey(b.name).startsWith(key) ? 0 : 1;
         if (ap !== bp) return ap - bp;
         if (a.kind !== b.kind) return KINDS[a.kind].order - KINDS[b.kind].order;
-        return a.name.localeCompare(b.name);
+        return a.name.localeCompare(b.name, "en", { sensitivity: "base", numeric: true });
       })
-      .slice(0, MAX_SHOWN);
-  }, [suggestions, key, excludeKeys]);
+      .slice(0, maxShown);
+  }, [suggestions, key, excludeKeys, maxShown]);
 
   const exact = suggestions.find((s) => nameKey(s.name) === key);
 

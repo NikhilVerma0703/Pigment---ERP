@@ -1,8 +1,18 @@
 "use client";
 
-import { useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Controller, FormProvider, useForm, useWatch, type FieldPath } from "react-hook-form";
+import {
+  Controller,
+  FormProvider,
+  get,
+  set,
+  useForm,
+  useWatch,
+  type FieldErrors,
+  type FieldPath,
+  type Resolver,
+} from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
 import { Loader2, RotateCcw, Save } from "lucide-react";
@@ -14,8 +24,43 @@ import { defaultMaterials } from "@/components/production/MaterialsConsumption";
 import { EditBanner } from "@/components/ui/EditBanner";
 import { SuggestCombobox } from "@/components/ui/SuggestCombobox";
 import { MAX_REGULAR_MIXERS, MIXER_SLOTS, ROYMIX_INDEX, ROYMIX_LABEL } from "@/lib/production/constants";
+import { NOT_A_FORMULA, nonFormulaPigmentPaths, savedPigmentKeys } from "@/lib/production/formula-pigments";
 import type { ProductionSuggestions } from "@/lib/production/queries";
 import { activeMixerSlots, productionInputSchema, type ProductionInput } from "@/lib/production/schema";
+import type { Suggestion } from "@/lib/suggestions";
+import { nameKey } from "@/lib/utils";
+
+const zodResolverFor = zodResolver(productionInputSchema);
+
+/** The formula names for Pigment/Color Used: the list the page was rendered
+ *  with, re-read whenever the tab regains focus so a formula created meanwhile
+ *  (e.g. in another tab) is offered without reloading. */
+function useFormulaNames(initial: Suggestion[]): Suggestion[] {
+  const [names, setNames] = useState(initial);
+  useEffect(() => setNames(initial), [initial]);
+  useEffect(() => {
+    let busy = false;
+    const refresh = async () => {
+      if (busy || document.visibilityState !== "visible") return;
+      busy = true;
+      try {
+        const res = await fetch("/api/formula-names", { cache: "no-store" });
+        if (res.ok) setNames((await res.json()) as Suggestion[]);
+      } catch {
+        // Offline or the server is restarting: keep the current list.
+      } finally {
+        busy = false;
+      }
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+  return names;
+}
 
 function defaults(date = format(new Date(), "yyyy-MM-dd")): ProductionInput {
   return {
@@ -56,6 +101,20 @@ export function ProductionForm({
 }) {
   const router = useRouter();
   const [saving, startSaving] = useTransition();
+  const formulaNames = useFormulaNames(suggestions.pigments);
+
+  // Pigment/Color Used must be a formula. An edited record may keep the names
+  // it was saved with (records from before this rule can hold other names).
+  const allowedKeys = useRef<Set<string>>(new Set());
+  allowedKeys.current = new Set([...formulaNames.map((s) => nameKey(s.name)), ...(editing ? savedPigmentKeys(editing.values) : [])]);
+  const resolver = useCallback<Resolver<ProductionInput>>(async (values, context, options) => {
+    const result = await zodResolverFor(values, context, options);
+    const bad = nonFormulaPigmentPaths(values, allowedKeys.current);
+    if (bad.length === 0) return result;
+    const errors: FieldErrors<ProductionInput> = { ...result.errors };
+    for (const path of bad) if (!get(errors, path)) set(errors, path, { type: "formula", message: NOT_A_FORMULA });
+    return { values: {}, errors };
+  }, []);
   const materialSuggestions = {
     others: suggestions.otherMaterials,
     names: suggestions.materialNames,
@@ -63,7 +122,7 @@ export function ProductionForm({
   };
 
   const methods = useForm<ProductionInput>({
-    resolver: zodResolver(productionInputSchema),
+    resolver,
     defaultValues: editing?.values ?? defaults(),
     mode: "onTouched",
   });
@@ -211,7 +270,7 @@ export function ProductionForm({
               key={i}
               index={i}
               label={i === ROYMIX_INDEX ? ROYMIX_LABEL : `Mixer ${i + 1}`}
-              pigmentSuggestions={suggestions.pigments}
+              pigmentSuggestions={formulaNames}
               materialSuggestions={materialSuggestions}
             />
           ))
