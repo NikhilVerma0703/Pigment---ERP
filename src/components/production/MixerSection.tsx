@@ -16,16 +16,38 @@ export function MixerSection({
   label,
   pigmentSuggestions,
   materialSuggestions,
+  copySources = [],
+  onCopyFrom,
 }: {
   index: number;
   label: string;
   pigmentSuggestions: Suggestion[];
   materialSuggestions: MaterialSuggestions;
+  /** Earlier mixers whose whole form can be copied into this one. */
+  copySources?: { index: number; label: string }[];
+  onCopyFrom?: (from: number) => void;
 }) {
   return (
     <section className="card overflow-hidden">
-      <header className="border-b border-gray-200 bg-brand-50/60 px-5 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-gray-200 bg-brand-50/60 px-5 py-3">
         <h2 className="text-base font-bold text-brand-800">{label}</h2>
+        {copySources.length > 0 && onCopyFrom && (
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Copy all details into ${label}`}>
+            <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">Copy All Details From</span>
+            {copySources.map((s) => (
+              <button
+                key={s.index}
+                type="button"
+                className="btn-secondary px-2.5 py-1 text-xs"
+                aria-label={`Copy All Details From ${s.label}`}
+                title={`Copy every detail of ${s.label} (pigments, cycle changes, materials) into ${label}`}
+                onClick={() => onCopyFrom(s.index)}
+              >
+                <Copy className="h-3.5 w-3.5" aria-hidden /> {s.label}
+              </button>
+            ))}
+          </div>
+        )}
       </header>
       <div className="space-y-8 p-5">
         <div>

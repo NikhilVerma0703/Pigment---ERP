@@ -79,6 +79,13 @@ prisma/                     schema.prisma + migrations/
   starts at cycle 1, the last ends at the total cycles, and typing a "To" starts the next
   range on the following cycle. Ranges must be ascending, non-overlapping and within the
   total; each needs at least one pigment.
+- Copy All Details From: each mixer's header has a button for every mixer shown before it
+  (Mixer 2: Mixer 1; Mixer 3: Mixers 1–2; …; the Roymix Mixer: every regular mixer). It copies
+  that mixer's whole form — pigment rows, Cycle Time Changed with every change entry and its
+  rows, and all Materials Consumption entries (sizes, "+ Others" sizes, names, colours, units,
+  percentages, quantities, extra and Others rows) — as an independent copy. If the target
+  already has details it asks before replacing them; an empty source copies nothing. Copying
+  only changes the form: nothing is saved until "Save Production Record".
 - Blank rows are not saved: an untouched pigment row, a standard material with no
   quantity, an empty "+ Add/Others" row.
 - Pigment/Color Used (each mixer's rows and every cycle-change entry's rows) is chosen from the

@@ -174,6 +174,17 @@ export function activeMixerSlots(mixersUsed: string, roymixUsed: string): number
   return slots;
 }
 
+/** Whether a mixer holds anything entered: a pigment row, a cycle change or a
+ *  material entry. Used before copying another mixer's details over it. */
+export function mixerHasDetails(m: MixerInput): boolean {
+  return (
+    m.pigments.some((r) => r.name.trim() !== "" || r.quantity.trim() !== "") ||
+    m.cycleTimeChanged === "YES" ||
+    m.changes.length > 0 ||
+    m.materials.some(materialEntryUsed)
+  );
+}
+
 /** Whether a Materials Consumption entry has anything in it. Untouched entries
  *  (the blank row each material starts with) are neither validated nor saved. */
 export function materialEntryUsed(r: MaterialRowInput): boolean {

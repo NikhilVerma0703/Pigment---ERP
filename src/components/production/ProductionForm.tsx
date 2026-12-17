@@ -26,11 +26,12 @@ import { SuggestCombobox } from "@/components/ui/SuggestCombobox";
 import { MAX_REGULAR_MIXERS, MIXER_SLOTS, ROYMIX_INDEX, ROYMIX_LABEL } from "@/lib/production/constants";
 import { NOT_A_FORMULA, nonFormulaPigmentPaths, savedPigmentKeys } from "@/lib/production/formula-pigments";
 import type { ProductionSuggestions } from "@/lib/production/queries";
-import { activeMixerSlots, productionInputSchema, type ProductionInput } from "@/lib/production/schema";
+import { activeMixerSlots, mixerHasDetails, productionInputSchema, type ProductionInput } from "@/lib/production/schema";
 import type { Suggestion } from "@/lib/suggestions";
 import { nameKey } from "@/lib/utils";
 
 const zodResolverFor = zodResolver(productionInputSchema);
+const slotLabel = (i: number) => (i === ROYMIX_INDEX ? ROYMIX_LABEL : `Mixer ${i + 1}`);
 
 /** The formula names for Pigment/Color Used: the list the page was rendered
  *  with, re-read whenever the tab regains focus so a formula created meanwhile
@@ -132,9 +133,41 @@ export function ProductionForm({
     handleSubmit,
     reset,
     setError,
+    clearErrors,
     getValues,
     formState: { errors },
   } = methods;
+
+  const [copyRev, setCopyRev] = useState<Record<number, number>>({});
+
+  /** Copy All Details: the source mixer's whole form — pigment rows, cycle
+   *  time changes with every entry, all materials — becomes the target's, as
+   *  a deep copy so the two stay independently editable. Asks first when the
+   *  target already has details. */
+  const copyMixer = (from: number, to: number) => {
+    const values = getValues();
+    const source = values.mixers[from];
+    if (!mixerHasDetails(source)) {
+      toast.info(`${slotLabel(from)} has no details to copy yet.`);
+      return;
+    }
+    if (
+      mixerHasDetails(values.mixers[to]) &&
+      !window.confirm(`${slotLabel(to)} already has details. Replace all of them with a copy of ${slotLabel(from)}'s details?`)
+    ) {
+      return;
+    }
+    const next = structuredClone(values);
+    next.mixers[to] = structuredClone(source);
+    // Rebuild the target section too, so its own UI state (an "+ Others" size
+    // box, say) is set from the copied values rather than left as it was.
+    setCopyRev((r) => ({ ...r, [to]: (r[to] ?? 0) + 1 }));
+    // reset (not setValue) so every nested list — pigment rows, change
+    // entries and their rows, material entries — is rebuilt from the copy.
+    reset(next, { keepDefaultValues: true, keepErrors: true, keepTouched: true, keepIsSubmitted: true, keepSubmitCount: true });
+    clearErrors(`mixers.${to}`);
+    toast.success(`Copied all details from ${slotLabel(from)} to ${slotLabel(to)}.`);
+  };
 
   // Mixer 1 … Mixer N, plus the Roymix Mixer when Roymix Used is Yes.
   const mixersRaw = (useWatch({ control, name: "mixersUsed" }) ?? "").trim();
@@ -265,11 +298,14 @@ export function ProductionForm({
             )}
           </div>
         ) : (
-          slots.map((i) => (
+          slots.map((i, k) => (
             <MixerSection
-              key={i}
+              key={`${i}-${copyRev[i] ?? 0}`}
               index={i}
-              label={i === ROYMIX_INDEX ? ROYMIX_LABEL : `Mixer ${i + 1}`}
+              label={slotLabel(i)}
+              // Every mixer before this one can be copied in (the Roymix Mixer: every regular mixer).
+              copySources={slots.slice(0, k).map((s) => ({ index: s, label: slotLabel(s) }))}
+              onCopyFrom={(from) => copyMixer(from, i)}
               pigmentSuggestions={formulaNames}
               materialSuggestions={materialSuggestions}
             />
