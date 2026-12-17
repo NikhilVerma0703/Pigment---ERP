@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Controller,
@@ -23,6 +23,7 @@ import { MixerSection } from "@/components/production/MixerSection";
 import { defaultMaterials } from "@/components/production/MaterialsConsumption";
 import { EditBanner } from "@/components/ui/EditBanner";
 import { SuggestCombobox } from "@/components/ui/SuggestCombobox";
+import { useFormulaNames } from "@/components/formula/useFormulaNames";
 import { MAX_REGULAR_MIXERS, MIXER_SLOTS, ROYMIX_INDEX, ROYMIX_LABEL } from "@/lib/production/constants";
 import { NOT_A_FORMULA, nonFormulaPigmentPaths, savedPigmentKeys } from "@/lib/production/formula-pigments";
 import type { ProductionSuggestions } from "@/lib/production/queries";
@@ -32,36 +33,6 @@ import { nameKey } from "@/lib/utils";
 
 const zodResolverFor = zodResolver(productionInputSchema);
 const slotLabel = (i: number) => (i === ROYMIX_INDEX ? ROYMIX_LABEL : `Mixer ${i + 1}`);
-
-/** The formula names for Pigment/Color Used: the list the page was rendered
- *  with, re-read whenever the tab regains focus so a formula created meanwhile
- *  (e.g. in another tab) is offered without reloading. */
-function useFormulaNames(initial: Suggestion[]): Suggestion[] {
-  const [names, setNames] = useState(initial);
-  useEffect(() => setNames(initial), [initial]);
-  useEffect(() => {
-    let busy = false;
-    const refresh = async () => {
-      if (busy || document.visibilityState !== "visible") return;
-      busy = true;
-      try {
-        const res = await fetch("/api/formula-names", { cache: "no-store" });
-        if (res.ok) setNames((await res.json()) as Suggestion[]);
-      } catch {
-        // Offline or the server is restarting: keep the current list.
-      } finally {
-        busy = false;
-      }
-    };
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, []);
-  return names;
-}
 
 function defaults(date = format(new Date(), "yyyy-MM-dd")): ProductionInput {
   return {

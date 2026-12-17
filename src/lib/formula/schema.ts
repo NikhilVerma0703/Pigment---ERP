@@ -43,5 +43,8 @@ export const formulaInputSchema = z.object({
   totalQuantityRequired: decimal3("Total Quantity Required"),
 });
 
+/** Formula names are unique (case and extra spaces ignored). */
+export const FORMULA_NAME_TAKEN = "This Formula Name is Already Used.";
+
 export type FormulaInput = z.infer<typeof formulaInputSchema>;
 export type FormulaItemInput = z.infer<typeof formulaItemSchema>;

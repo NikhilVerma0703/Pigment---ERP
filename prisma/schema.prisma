@@ -60,8 +60,10 @@ model Formula {
   serialNo    Int         @unique @map("serial_no")
   formulaType FormulaType @map("formula_type")
   name        String
-  /// Not unique: the same formula can be created again for each new production;
-  /// every creation adds its Total Quantity Required to that formula's stock.
+  /// Unique among formulas (case and extra spaces ignored): the trigger
+  /// formulas_name_key_unique (migration 20261217090000_formula_name_unique)
+  /// refuses a name another formula has. Formulas saved under one name before
+  /// that rule are kept, and stay editable as long as their name is unchanged.
   nameKey     String      @map("name_key")
 
   mixingHours   Int @default(0) @map("mixing_hours")

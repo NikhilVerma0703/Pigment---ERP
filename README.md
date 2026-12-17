@@ -64,6 +64,14 @@ prisma/                     schema.prisma + migrations/
 - The server recomputes all of this on save; the browser's numbers are never stored.
 - A material row whose name matches a saved formula is stored as a link to that formula;
   any other name becomes (or reuses) a Material.
+- Formula names are unique across all formula types, case and extra spaces ignored ("arya
+  gold" = "Arya Gold"). A name another formula already has shows "This Formula Name is Already
+  Used." as soon as it is typed, and the formula cannot be saved until the name changes. The form
+  checks every saved formula name (not just the entries table's page or filter; re-read when the
+  tab regains focus), the save action checks again, and the database refuses it too: trigger
+  `formulas_name_key_unique` (migration `20261217090000_formula_name_unique`), which serialises
+  saves of one name so simultaneous submissions cannot both succeed. Editing a formula may keep
+  its own name. Formulas saved under one name before this rule are kept and stay editable.
 
 ## Pigment Packing Details — Daily Production rules
 
@@ -110,8 +118,9 @@ prisma/                     schema.prisma + migrations/
     ADDITION, ADJUSTMENT (signed). The Stock Summary table's Adjust writes a new row; nothing is
     overwritten.
   - Formula Creation adds stock: every saved formula adds its Total Quantity Required to its own
-    name's stock (a stock row is created on first save). The same formula name can be saved again
-    for each new production. Its ingredients are not deducted.
+    name's stock (a stock row is created on first save). Its ingredients are not deducted. Formula
+    names are unique, so a formula is not saved again for a new production: further production of
+    it is added with the Stock Summary's Adjust (+ Add stock).
 - Total Consumed = Daily Production only (per-cycle quantity × cycles run, as before).
 - Remaining = Total Stock − Total Consumed (negative shows as Short).
 - Formula production and consumption are read from their own records, never copied into stock

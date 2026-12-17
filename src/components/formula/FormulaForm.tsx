@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Controller, useFieldArray, useForm, useWatch, type FieldPath } from "react-hook-form";
+import { Controller, useFieldArray, useForm, useWatch, type FieldPath, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Plus, RotateCcw, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -10,10 +10,11 @@ import { saveFormula } from "@/app/formula-creation/actions";
 import { EditBanner } from "@/components/ui/EditBanner";
 import { SuggestCombobox } from "@/components/ui/SuggestCombobox";
 import { RequirementTable } from "@/components/formula/RequirementTable";
+import { useFormulaNames } from "@/components/formula/useFormulaNames";
 import { calculateRequirement, type CalcItem } from "@/lib/formula/calc";
 import { FORMULA_TYPE_OPTIONS, UNIT_OPTIONS } from "@/lib/formula/constants";
 import type { Suggestion } from "@/lib/suggestions";
-import { formulaInputSchema, type FormulaInput } from "@/lib/formula/schema";
+import { FORMULA_NAME_TAKEN, formulaInputSchema, type FormulaInput } from "@/lib/formula/schema";
 import { nameKey } from "@/lib/utils";
 
 const emptyItem = (): FormulaInput["items"][number] => ({ name: "", unit: "KG", quantity: "" });
@@ -37,6 +38,8 @@ function num(v: string | undefined): number {
   return v && Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+const zodResolverFor = zodResolver(formulaInputSchema);
+
 export function FormulaForm({
   suggestions,
   nextSerialNo,
@@ -55,15 +58,37 @@ export function FormulaForm({
   const router = useRouter();
   const [saving, startSaving] = useTransition();
 
+  // Formula names cannot repeat: every saved name (all formulas, whatever the
+  // entries table's page or filter) plus any the server reported as taken.
+  // The formula being edited may keep its own name.
+  const savedFormulas = useMemo(() => suggestions.filter((s) => s.kind === "formula"), [suggestions]);
+  const formulaNames = useFormulaNames(savedFormulas);
+  const [reportedTaken, setReportedTaken] = useState<string[]>([]);
+  const ownKey = editing ? nameKey(editing.name) : null;
+  const takenKeys = useMemo(
+    () => new Set([...formulaNames.map((s) => nameKey(s.name)), ...reportedTaken].filter((k) => k !== ownKey)),
+    [formulaNames, reportedTaken, ownKey],
+  );
+  const takenRef = useRef(takenKeys);
+  takenRef.current = takenKeys;
+  const resolver = useCallback<Resolver<FormulaInput>>(async (values, context, options) => {
+    const result = await zodResolverFor(values, context, options);
+    const key = nameKey(values.name ?? "");
+    if (!key || !takenRef.current.has(key) || result.errors.name) return result;
+    return { values: {}, errors: { ...result.errors, name: { type: "taken", message: FORMULA_NAME_TAKEN } } };
+  }, []);
+
   const {
     control,
     register,
     handleSubmit,
     reset,
     setError,
+    trigger,
+    getFieldState,
     formState: { errors },
   } = useForm<FormulaInput>({
-    resolver: zodResolver(formulaInputSchema),
+    resolver,
     defaultValues: editing?.values ?? defaults(nextSerialNo),
     mode: "onTouched",
   });
@@ -78,12 +103,23 @@ export function FormulaForm({
   const requirement = calculateRequirement(calcItems, num(totalRequired));
   const excludeKeys = useMemo(() => (formulaName ? [nameKey(formulaName)] : []), [formulaName]);
 
+  // Show "already used" as soon as the typed name matches a saved formula (not
+  // only on leaving the field), and clear it as soon as it no longer does.
+  const nameTaken = takenKeys.has(nameKey(formulaName ?? ""));
+  useEffect(() => {
+    if (nameTaken || getFieldState("name").error?.type === "taken") void trigger("name");
+  }, [nameTaken, formulaName, trigger, getFieldState]);
+
   const onSubmit = (values: FormulaInput) =>
     startSaving(async () => {
       const result = await saveFormula(values, editing?.id);
       if (!result.ok) {
         for (const [field, message] of Object.entries(result.fieldErrors ?? {})) {
           setError(field as FieldPath<FormulaInput>, { type: "server", message });
+        }
+        // Saved meanwhile by someone else: remember it, so the error stays until the name changes.
+        if (result.fieldErrors?.name === FORMULA_NAME_TAKEN) {
+          setReportedTaken((keys) => [...keys, nameKey(values.name)]);
         }
         toast.error(result.error);
         return;

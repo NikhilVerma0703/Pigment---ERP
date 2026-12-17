@@ -4,7 +4,7 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { calculateRequirement } from "@/lib/formula/calc";
-import { formulaInputSchema } from "@/lib/formula/schema";
+import { FORMULA_NAME_TAKEN, formulaInputSchema } from "@/lib/formula/schema";
 import { defaultSwatch } from "@/lib/stock/consumption";
 import { cleanName, nameKey } from "@/lib/utils";
 
@@ -25,8 +25,14 @@ export type SaveFormulaResult =
  * Names are matched on nameKey, so "sp yellow" finds "SP Yellow"; when a
  * formula name has been saved several times, the latest one is used.
  *
- * STOCK: the same formula name may be saved again for each new production.
- * The formula gets a stock row (created on first save), and its Total
+ * NAME: formula names are unique, case and extra spaces ignored, across all
+ * formula types. A name any other formula already has is refused ("This
+ * Formula Name is Already Used."); the database refuses it too (trigger
+ * `formulas_name_key_unique`), so two saves racing past this check cannot
+ * both succeed. An edit that keeps the formula's own name is always allowed,
+ * so formulas saved under one name before this rule stay editable.
+ *
+ * STOCK: the formula gets a stock row (created on first save), and its Total
  * Quantity Required counts as stock produced — read from this record by the
  * stock ledger, so it is added exactly once. Ingredients are not deducted.
  *
@@ -81,6 +87,14 @@ export async function saveFormula(raw: unknown, editId?: string): Promise<SaveFo
         ? await tx.formula.findUnique({ where: { id: editId }, select: { nameKey: true } })
         : null;
       if (editId && !existing) throw new FieldError("", "This formula no longer exists.");
+
+      if (existing?.nameKey !== formulaKey) {
+        const nameTaken = await tx.formula.findFirst({
+          where: { nameKey: formulaKey, ...(editId ? { NOT: { id: editId } } : {}) },
+          select: { id: true },
+        });
+        if (nameTaken) throw new FieldError("name", FORMULA_NAME_TAKEN);
+      }
 
       const serialTaken = await tx.formula.findFirst({
         where: { serialNo, ...(editId ? { NOT: { id: editId } } : {}) },
@@ -154,7 +168,10 @@ export async function saveFormula(raw: unknown, editId?: string): Promise<SaveFo
     if (err instanceof FieldError) {
       return { ok: false, error: err.message, fieldErrors: err.field ? { [err.field]: err.message } : undefined };
     }
-    // Two saves racing past the checks above meet the unique indexes instead.
+    // Two saves racing past the checks above meet the database's rules instead.
+    if (isFormulaNameTaken(err)) {
+      return { ok: false, error: FORMULA_NAME_TAKEN, fieldErrors: { name: FORMULA_NAME_TAKEN } };
+    }
     if (
       err instanceof Prisma.PrismaClientKnownRequestError &&
       err.code === "P2002" &&
@@ -168,6 +185,15 @@ export async function saveFormula(raw: unknown, editId?: string): Promise<SaveFo
     console.error("saveFormula failed", err);
     return { ok: false, error: "The formula could not be saved. Please try again." };
   }
+}
+
+/** The database's formula-name rule (trigger `formulas_name_key_unique`),
+ *  which Prisma reports as a unique violation on name_key. */
+function isFormulaNameTaken(err: unknown): boolean {
+  if (!(err instanceof Prisma.PrismaClientKnownRequestError) || err.code !== "P2002") return false;
+  if (err.meta?.modelName !== "Formula") return false;
+  const target = err.meta?.target;
+  return (Array.isArray(target) ? target.join(",") : String(target ?? "")).includes("name_key");
 }
 
 class FieldError extends Error {
