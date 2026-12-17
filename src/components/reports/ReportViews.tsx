@@ -7,6 +7,7 @@ import { CalendarRange, Loader2 } from "lucide-react";
 import { DataTable, type Column } from "@/components/search/DataTable";
 import { RecordDetailModal } from "@/components/search/RecordDetail";
 import { formatQty } from "@/lib/formula/calc";
+import { slabRange } from "@/lib/production/slabs";
 import { GROUPS, type Group, type ReportTab } from "@/lib/reports/period";
 import type { ConsumptionReport, ConsumptionRow, CycleChangeRow, PeriodRow, ProductionSummary } from "@/lib/reports/queries";
 import type { DetailRef } from "@/lib/search/types";
@@ -96,6 +97,10 @@ export function ProductionSummaryView({ summary, rangeLabel }: { summary: Produc
         <td className={cls}>{p.records}</td>
         <td className={cls}>{p.batches}</td>
         <td className={cls}>{p.cycles}</td>
+        <td className={cls} title={p.recordsWithoutSlabs ? `${p.recordsWithoutSlabs} record(s) without slab details` : undefined}>
+          {p.slabs || (p.recordsWithoutSlabs ? "—" : 0)}
+          {p.slabs > 0 && p.recordsWithoutSlabs > 0 && <span className="text-gray-400">*</span>}
+        </td>
         {mixerLabels.map((l) => (
           <td key={l} className={cls}>{p.mixerCycles[l] || "—"}</td>
         ))}
@@ -137,6 +142,7 @@ export function ProductionSummaryView({ summary, rangeLabel }: { summary: Produc
                 <th className={`${th} text-right`}>Records</th>
                 <th className={`${th} text-right`}>Batches</th>
                 <th className={`${th} text-right`}>Total Cycles</th>
+                <th className={`${th} text-right`}>Total Slabs</th>
                 {mixerLabels.map((l) => (
                   <th key={l} className={`${th} text-right`}>{l} Cycles</th>
                 ))}
@@ -161,6 +167,12 @@ export function ProductionSummaryView({ summary, rangeLabel }: { summary: Produc
             </tfoot>
           </table>
         </div>
+        {totals.recordsWithoutSlabs > 0 && (
+          <p className="mt-2 text-xs text-gray-500">
+            {totals.recordsWithoutSlabs} record{totals.recordsWithoutSlabs === 1 ? " was" : "s were"} saved before slab details were added
+            and {totals.recordsWithoutSlabs === 1 ? "is" : "are"} not in Total Slabs (— : no slab details in that period; * : some missing).
+          </p>
+        )}
       </section>
 
       <section className="card p-5">
@@ -259,6 +271,13 @@ export function ConsumptionView({ report, rangeLabel }: { report: ConsumptionRep
     { key: "batch", header: "Batch", render: (r) => <span className="font-semibold text-brand-800">{r.batchNumber}</span>, sort: (r) => r.batchNumber },
     { key: "loc", header: "LOC", render: (r) => r.locNumber, sort: (r) => r.locNumber },
     { key: "design", header: "Design", render: (r) => r.designName, sort: (r) => r.designName },
+    {
+      key: "slabs",
+      header: "Slabs",
+      render: (r) => (r.slabs ? `${slabRange(r.slabs)} · ${r.slabs.total}` : "—"),
+      sort: (r) => r.slabs?.total ?? -1,
+      className: "whitespace-nowrap tabular-nums",
+    },
     { key: "pigments", header: "Pigments/Colors (kg)", render: (r) => list(r.pigments), className: "min-w-[200px] text-gray-700" },
     { key: "pigKg", header: "Pigment Total", align: "right", render: (r) => kg(r.pigmentKg), sort: (r) => r.pigmentKg },
     { key: "materials", header: "Materials (kg)", render: (r) => list(r.materials), className: "min-w-[200px] text-gray-700" },

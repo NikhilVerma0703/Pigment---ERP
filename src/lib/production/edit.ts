@@ -31,6 +31,9 @@ export async function getProductionForEdit(
       totalCycles: true,
       mixersUsed: true,
       roymixUsed: true,
+      startSlabNo: true,
+      stopSlabNo: true,
+      slabsNotPrinted: true,
       mixers: {
         select: {
           kind: true,
@@ -93,6 +96,10 @@ export async function getProductionForEdit(
       totalCycles: String(r.totalCycles),
       mixersUsed: String(r.mixersUsed),
       roymixUsed: r.roymixUsed ? "YES" : "NO",
+      // Blank for a record saved before slab details existed.
+      startSlabNo: r.startSlabNo === null ? "" : String(r.startSlabNo),
+      stopSlabNo: r.stopSlabNo === null ? "" : String(r.stopSlabNo),
+      slabsNotPrinted: r.slabsNotPrinted === null ? "" : String(r.slabsNotPrinted),
       mixers,
     },
   };

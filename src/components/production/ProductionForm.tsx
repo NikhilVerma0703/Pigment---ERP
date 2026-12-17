@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Controller,
@@ -28,6 +28,7 @@ import { MAX_REGULAR_MIXERS, MIXER_SLOTS, ROYMIX_INDEX, ROYMIX_LABEL } from "@/l
 import { NOT_ON_LIST, savedPigmentKeys, unknownPigmentPaths } from "@/lib/production/formula-pigments";
 import type { ProductionSuggestions } from "@/lib/production/queries";
 import { activeMixerSlots, mixerHasDetails, productionInputSchema, type ProductionInput } from "@/lib/production/schema";
+import { slabDigits, slabErrors, slabsEntered, slabTotals, type SlabFields } from "@/lib/production/slabs";
 import type { Suggestion } from "@/lib/suggestions";
 import { nameKey } from "@/lib/utils";
 
@@ -44,6 +45,9 @@ function defaults(date = format(new Date(), "yyyy-MM-dd")): ProductionInput {
     // "" until entered; the mixer sections open then.
     mixersUsed: "",
     roymixUsed: "NO",
+    startSlabNo: "",
+    stopSlabNo: "",
+    slabsNotPrinted: "",
     // Every slot exists from the start (regular 1 … MAX, then Roymix); only
     // the active ones are shown, validated and saved.
     mixers: Array.from({ length: MIXER_SLOTS }, () => ({
@@ -55,6 +59,12 @@ function defaults(date = format(new Date(), "yyyy-MM-dd")): ProductionInput {
     })),
   };
 }
+
+const SLAB_FIELDS: { name: keyof SlabFields; label: string; placeholder: string }[] = [
+  { name: "startSlabNo", label: "Start Slab Number", placeholder: "e.g. 78676" },
+  { name: "stopSlabNo", label: "Stop Slab Number", placeholder: "e.g. 78690" },
+  { name: "slabsNotPrinted", label: "Number of Slabs Not Printed", placeholder: "e.g. 3 (blank = 0)" },
+];
 
 const TEXT_FIELDS = [
   { name: "batchNumber", label: "Batch Number", key: "batchNumbers" },
@@ -79,12 +89,19 @@ export function ProductionForm({
   // it was saved with (records from before this rule can hold other names).
   const allowedKeys = useRef<Set<string>>(new Set());
   allowedKeys.current = new Set([...formulaNames.map((s) => nameKey(s.name)), ...(editing ? savedPigmentKeys(editing.values) : [])]);
+  // Slab Number Details are required, except when editing a record saved
+  // before they existed (it may stay without them).
+  const slabsRequired = useRef(true);
+  slabsRequired.current = !editing || slabsEntered(editing.values);
   const resolver = useCallback<Resolver<ProductionInput>>(async (values, context, options) => {
     const result = await zodResolverFor(values, context, options);
-    const bad = unknownPigmentPaths(values, allowedKeys.current);
-    if (bad.length === 0) return result;
+    const extra: [string, string, string][] = [
+      ...unknownPigmentPaths(values, allowedKeys.current).map((path): [string, string, string] => [path, "formula", NOT_ON_LIST]),
+      ...Object.entries(slabErrors(values, slabsRequired.current)).map(([path, message]): [string, string, string] => [path, "slab", message]),
+    ];
+    if (extra.length === 0) return result;
     const errors: FieldErrors<ProductionInput> = { ...result.errors };
-    for (const path of bad) if (!get(errors, path)) set(errors, path, { type: "formula", message: NOT_ON_LIST });
+    for (const [path, type, message] of extra) if (!get(errors, path)) set(errors, path, { type, message });
     return { values: {}, errors };
   }, []);
   const materialSuggestions = {
@@ -106,8 +123,19 @@ export function ProductionForm({
     setError,
     clearErrors,
     getValues,
+    getFieldState,
+    trigger,
     formState: { errors },
   } = methods;
+
+  // Total Number of Slabs follows the three slab fields as they are typed.
+  const [startSlabNo, stopSlabNo, slabsNotPrinted] = useWatch({ control, name: ["startSlabNo", "stopSlabNo", "slabsNotPrinted"] });
+  const slabValues = { startSlabNo: startSlabNo ?? "", stopSlabNo: stopSlabNo ?? "", slabsNotPrinted: slabsNotPrinted ?? "" };
+  const slabs = slabTotals(slabValues);
+  // A Stop error ("cannot be smaller…") is re-checked when Start changes.
+  useEffect(() => {
+    if (getFieldState("stopSlabNo").error) void trigger("stopSlabNo");
+  }, [startSlabNo, getFieldState, trigger]);
 
   const [copyRev, setCopyRev] = useState<Record<number, number>>({});
 
@@ -191,6 +219,7 @@ export function ProductionForm({
         {/* 1. Basic production details */}
         <section className="card p-5">
           <h2 className="mb-4 text-base font-semibold text-pacific-dark">Basic Production Details</h2>
+          {/* Row 1: Date, Batch Number, LOC Number, Production Name/Design Name */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label htmlFor="date" className="field-label">Date</label>
@@ -219,6 +248,9 @@ export function ProductionForm({
                 {errors[f.name] && <p className="field-error">{errors[f.name]?.message}</p>}
               </div>
             ))}
+          </div>
+          {/* Row 2: Total Number of Cycles Running, Number of Mixers Used, Roymix Used */}
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <div>
               <label htmlFor="totalCycles" className="field-label">Total Number of Cycles Running</label>
               <input
@@ -253,6 +285,58 @@ export function ProductionForm({
                 <option value="NO">No</option>
                 <option value="YES">Yes</option>
               </select>
+            </div>
+          </div>
+
+          {/* Row 3: Slab Number Details */}
+          <div className="mt-6 border-t border-gray-100 pt-5" role="group" aria-labelledby="slab-details-heading">
+            <h3 id="slab-details-heading" className="mb-4 text-left text-sm font-semibold text-gray-800">Slab Number Details</h3>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {SLAB_FIELDS.map((f) => (
+                <div key={f.name}>
+                  <label htmlFor={f.name} className="field-label">{f.label}</label>
+                  <Controller
+                    control={control}
+                    name={f.name}
+                    render={({ field }) => (
+                      <input
+                        id={f.name}
+                        ref={field.ref}
+                        name={field.name}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        placeholder={f.placeholder}
+                        className="field-input tabular-nums"
+                        aria-invalid={!!errors[f.name] || undefined}
+                        value={field.value}
+                        // Digits only: no minus sign, decimals or spaces can be entered.
+                        onChange={(e) => field.onChange(slabDigits(e.target.value))}
+                        onBlur={field.onBlur}
+                      />
+                    )}
+                  />
+                  {errors[f.name] && <p className="field-error">{errors[f.name]?.message}</p>}
+                </div>
+              ))}
+              <div>
+                <label htmlFor="totalSlabs" className="field-label">Total Number of Slabs</label>
+                <input
+                  id="totalSlabs"
+                  type="text"
+                  readOnly
+                  tabIndex={-1}
+                  className="field-input cursor-default bg-gray-50 font-semibold tabular-nums text-brand-800 focus:ring-0"
+                  value={slabs ? String(slabs.total) : ""}
+                  placeholder="Calculated"
+                  aria-describedby="totalSlabs-hint"
+                />
+                <p id="totalSlabs-hint" className="mt-1 text-xs text-gray-500" aria-live="polite">
+                  {slabs
+                    ? `${slabs.printed} printed (${slabs.stop} − ${slabs.start} + 1) + ${slabs.notPrinted} not printed`
+                    : "Printed (Stop − Start + 1) + Not Printed"}
+                </p>
+              </div>
             </div>
           </div>
         </section>

@@ -141,6 +141,13 @@ model ProductionRecord {
   /// Number of regular mixers (Mixer 1 … Mixer N); the Roymix Mixer is not counted.
   mixersUsed  Int      @map("mixers_used")
   roymixUsed  Boolean  @default(false) @map("roymix_used")
+  /// Slab Number Details. Null only for records saved before they were added;
+  /// otherwise all four are set, Stop ≥ Start, and Total = Stop − Start + 1 +
+  /// Not Printed (check constraint production_records_slabs_check).
+  startSlabNo     Int? @map("start_slab_no")
+  stopSlabNo      Int? @map("stop_slab_no")
+  slabsNotPrinted Int? @map("slabs_not_printed")
+  totalSlabs      Int? @map("total_slabs")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 

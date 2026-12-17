@@ -1,5 +1,5 @@
 // Batch Details Report: one production record laid out as
-//   - basic information (one row),
+//   - basic information (one row), then the Slab Number Details,
 //   - Materials Consumption, a vertical table: a row per material (Grit and
 //     Powder: a row per size), a column per mixer, and a total,
 //   - Pigment Details, a horizontal table: a row per mixer, the original
@@ -8,6 +8,7 @@
 
 import { formatQty, round } from "@/lib/formula/calc";
 import { MATERIAL_SPECS, type MaterialCategory } from "@/lib/production/materials";
+import type { SlabDetails } from "@/lib/production/slabs";
 import type { PigmentLine, ProductionDetail } from "@/lib/search/types";
 
 export interface BatchMaterialRow {
@@ -36,6 +37,8 @@ export interface BatchReport {
   locNumber: string;
   designName: string;
   totalCycles: number;
+  /** Null for a record saved before slab details were added. */
+  slabs: SlabDetails | null;
   mixers: string[];
   materialRows: BatchMaterialRow[];
   /** e.g. "1–8", "9–16"; empty when no mixer changed its cycle time. */
@@ -139,6 +142,7 @@ export function buildBatchReport(d: ProductionDetail): BatchReport {
     locNumber: d.locNumber,
     designName: d.designName,
     totalCycles: d.totalCycles,
+    slabs: d.slabs,
     mixers,
     materialRows,
     rangeColumns,

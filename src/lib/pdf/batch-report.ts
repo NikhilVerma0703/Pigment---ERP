@@ -43,6 +43,19 @@ export function buildBatchReportPdf(r: BatchReport): jsPDF {
     { label: "Total Number of Cycles Running", value: String(r.totalCycles) },
   ]);
 
+  // Slab Number Details
+  y = sectionTitle(doc, "Slab Number Details", y + 22);
+  if (r.slabs) {
+    y = infoTiles(doc, y + 4, [
+      { label: "Start Slab Number", value: String(r.slabs.start) },
+      { label: "Stop Slab Number", value: String(r.slabs.stop) },
+      { label: "Number of Slabs Not Printed", value: String(r.slabs.notPrinted) },
+      { label: "Total Number of Slabs", value: `${r.slabs.total} (${r.slabs.printed} printed + ${r.slabs.notPrinted} not printed)`, color: C.brand800 },
+    ]);
+  } else {
+    y = infoTiles(doc, y + 4, [{ label: "Slab Numbers", value: "Not entered (saved before slab details were added)" }]);
+  }
+
   // 2. Materials Consumption Details — a row per material (Grit / Powder: per
   //    size), a column per mixer, then the total.
   const firstMixerCol = 3;

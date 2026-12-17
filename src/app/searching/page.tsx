@@ -45,6 +45,7 @@ function fieldsFor(tab: SearchTab, s: SearchSuggestions): FilterField[] {
         { key: "batch", label: "Batch Number", type: "suggest", suggestions: s.batches },
         { key: "loc", label: "LOC Number", type: "suggest", suggestions: s.locs },
         { key: "design", label: "Production/Design Name", type: "suggest", suggestions: s.designs },
+        { key: "slab", label: "Slab Number", type: "number", placeholder: "e.g. 78680 (finds its batch)" },
         { key: "pigment", label: "Formula/Pigment Used", type: "suggest", suggestions: s.pigments },
         DATES,
       ];
@@ -99,6 +100,7 @@ async function results(tab: SearchTab, filters: Record<string, string>) {
           locNumber: p.locNumber,
           designName: p.designName,
           totalCycles: p.totalCycles,
+          slabs: p.slabs,
           mixers: p.mixers.map((m) => m.label).join(", "),
           pigments: [...names.values()].join(", "),
           pigmentKg: p.pigmentKg,

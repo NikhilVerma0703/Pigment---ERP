@@ -3,6 +3,7 @@
 
 import type { Unit } from "@/lib/formula/calc";
 import type { MaterialCategory } from "@/lib/production/materials";
+import type { SlabDetails } from "@/lib/production/slabs";
 
 export interface FormulaDetail {
   id: string;
@@ -45,6 +46,8 @@ export interface ProductionDetail {
   totalCycles: number;
   mixersUsed: number;
   roymixUsed: boolean;
+  /** Slab Number Details; null for a record saved before they were added. */
+  slabs: SlabDetails | null;
   pigmentKg: number;
   materialKg: number;
   mixers: {

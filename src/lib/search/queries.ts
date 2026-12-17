@@ -9,6 +9,7 @@ import { cycleSpans, formulaAddition, productionPigmentUsage } from "@/lib/stock
 
 const ENTRY_LABEL = { INITIAL: "Initial stock", ADDITION: "Stock added", ADJUSTMENT: "Stock adjusted" } as const;
 import { materialDetail } from "@/lib/production/materials";
+import { savedSlabs } from "@/lib/production/slabs";
 import type { Filters } from "@/lib/search/filters";
 import type {
   FormulaDetail,
@@ -123,6 +124,10 @@ const productionSelect = {
   totalCycles: true,
   mixersUsed: true,
   roymixUsed: true,
+  startSlabNo: true,
+  stopSlabNo: true,
+  slabsNotPrinted: true,
+  totalSlabs: true,
   mixers: {
     select: {
       kind: true,
@@ -207,6 +212,7 @@ function toProductionDetail(r: ProductionPayload): ProductionDetail {
     totalCycles: r.totalCycles,
     mixersUsed: r.mixersUsed,
     roymixUsed: r.roymixUsed,
+    slabs: savedSlabs(r),
     pigmentKg: kg6(pigmentKg),
     materialKg: kg6(materialKg),
     mixers,
@@ -219,6 +225,8 @@ export async function searchProduction(f: Filters): Promise<ProductionDetail[]> 
       ...(f.batch ? { batchNumber: like(f.batch) } : {}),
       ...(f.loc ? { locNumber: like(f.loc) } : {}),
       ...(f.design ? { designName: like(f.design) } : {}),
+      // Slab Number: the record whose Start … Stop range holds that slab.
+      ...(f.slab ? { startSlabNo: { lte: Number(f.slab) }, stopSlabNo: { gte: Number(f.slab) } } : {}),
       ...(f.pigment ? { mixers: { some: { pigments: { some: { name: like(f.pigment) } } } } } : {}),
       ...(dateRange(f) ? { date: dateRange(f) } : {}),
     },

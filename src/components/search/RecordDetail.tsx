@@ -199,6 +199,21 @@ function ProductionView({ p }: { p: ProductionDetail }) {
           ["Materials Consumed", `${formatQty(p.materialKg)} kg`],
         ]}
       />
+      <section aria-labelledby="review-slabs">
+        <h3 id="review-slabs" className="mb-2 text-sm font-semibold text-gray-800">Slab Number Details</h3>
+        {p.slabs ? (
+          <Facts
+            items={[
+              ["Start Slab Number", p.slabs.start],
+              ["Stop Slab Number", p.slabs.stop],
+              ["Slabs Not Printed", p.slabs.notPrinted],
+              ["Total Number of Slabs", `${p.slabs.total} (${p.slabs.printed} printed + ${p.slabs.notPrinted} not printed)`],
+            ]}
+          />
+        ) : (
+          <p className="text-sm text-gray-500">Not entered (saved before slab details were added).</p>
+        )}
+      </section>
       {p.mixers.map((m) => (
         <section key={m.label} className="overflow-hidden rounded-lg border border-gray-200">
           <header className="border-b border-gray-200 bg-brand-50/60 px-4 py-2.5 font-bold text-brand-800">{m.label}</header>

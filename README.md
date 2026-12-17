@@ -77,11 +77,25 @@ prisma/                     schema.prisma + migrations/
 
 ## Pigment Packing Details — Daily Production rules
 
-- Basic Production Details: Date, Batch Number, LOC Number, Production Name/Design Name, Total
-  Number of Cycles Running, Number of Mixers Used, Roymix Used. There is no S.No. field: a new
-  record gets the next S.No. on save (highest so far + 1, assigned in the save transaction and
-  retried if two saves collide); editing keeps the record's S.No. It still identifies records in
-  Recent Pigment Packing Details, Searching, the Batch Details Report and the exports.
+- Basic Production Details, in two rows: (1) Date, Batch Number, LOC Number, Production
+  Name/Design Name; (2) Total Number of Cycles Running, Number of Mixers Used, Roymix Used. A
+  third row, the Slab Number Details subsection (`src/lib/production/slabs.ts`):
+  - Start Slab Number, Stop Slab Number, Number of Slabs Not Printed (whole numbers, digits only:
+    no minus sign or decimals can be typed; up to 9 digits), and Total Number of Slabs, read-only.
+  - Printed Slabs = Stop − Start + 1; Total Number of Slabs = Printed + Not Printed (78676 …
+    78690 with 3 not printed → 15 + 3 = 18). The total updates as any of the three changes.
+  - Start and Stop are required and Stop cannot be smaller than Start; a blank Not Printed is 0.
+    Records saved before slab details existed have none; editing one may leave them blank.
+  - The save action works the total out itself; columns `start_slab_no`, `stop_slab_no`,
+    `slabs_not_printed`, `total_slabs` on `production_records`, guarded by the check
+    constraint `production_records_slabs_check` (all four or none, Stop ≥ Start, nothing
+    negative, the total right).
+  - Shown in Review, Edit, the Batch Details Report (screen, Excel, PDF), Searching (columns,
+    Excel, and a Slab Number filter) and Reports.
+- There is no S.No. field: a new record gets the next S.No. on save (highest so far + 1,
+  assigned in the save transaction and retried if two saves collide); editing keeps the record's
+  S.No. It still identifies records in Recent Pigment Packing Details, Searching, the Batch
+  Details Report and the exports.
 - "Number of Mixers Used" N shows the first N of Mixer-1, Mixer-2, Roymix Mixer. The form
   keeps all three while editing; only the first N are validated and saved.
 - Cycle changes: entering "How Many Times It Changed" generates that many entries, each
@@ -160,6 +174,9 @@ prisma/                     schema.prisma + migrations/
   so a search can be reloaded or shared. Text filters are partial, case-insensitive matches.
   Formula Search has no date filter (formulas have no date).
 - Every result opens the complete saved record (formula or production) in a detail view.
+- Daily Production Search: a Slab Number filter finds the record whose Start … Stop range holds
+  that slab; results show Slab Numbers, Not Printed and Total Slabs (also in the Excel Records
+  sheet, as Start / Stop Slab Number, Slabs Not Printed, Total Number of Slabs).
 - "Download Excel" (`/api/search/export`) runs the same search with the applied filters and
   writes a detailed workbook: a summary sheet, line-level sheets and a Filters sheet.
 - Stock & Pigment Consumption: the running balance is computed over each pigment's whole
@@ -188,9 +205,11 @@ prisma/                     schema.prisma + migrations/
 
 - `/reports?tab=production|consumption|downloads`; range in the URL (`from`, `to`, and `group`
   = daily|weekly|monthly for production). Default range: this month up to today.
-- Production Summary: per period — records, distinct batches, cycles, cycles per mixer, cycle
-  changes, pigment and material kg; a mixer-wise table; every cycle-change range.
-- Consumption & Cost: production-wise pigment and material consumption with totals. Rate and
+- Production Summary: per period — records, distinct batches, cycles, Total Slabs (records
+  without slab details are left out and noted), cycles per mixer, cycle changes, pigment and
+  material kg; a mixer-wise table; every cycle-change range.
+- Consumption & Cost: production-wise pigment and material consumption with totals; each record
+  shows its slab range and Total Number of Slabs. Rate and
   Cost columns are placeholders until rates exist.
 - Downloads: `GET /api/reports/download?type=formulas|production|stock&period=today|custom|month`
   (+ `from`/`to` or `month=yyyy-mm`). 400 with a message for invalid input, 404 when the period
@@ -207,7 +226,7 @@ prisma/                     schema.prisma + migrations/
 
 ## Batch Details Report (`src/lib/reports/batch.ts`)
 
-- Built from one production record: basic info; Materials Consumption (a row per material, Grit
+- Built from one production record: basic info; Slab Number Details; Materials Consumption (a row per material, Grit
   and Powder a row per size, a column per mixer, total); Pigment Details (a row per mixer, the
   original pigments, a column per cycle range when the cycle time changed).
 - Dashboard: use "Search Batch Number" (every saved record; a repeated batch number is shown with
@@ -216,7 +235,8 @@ prisma/                     schema.prisma + migrations/
 - Exports: "Export Excel" → `GET /api/batch-report/<id>` (`src/lib/reports/batch-excel.ts`);
   "Download PDF" (see PDF reports).
 - Excel workbook (`batch-report_<batch>_<date>.xlsx`, Arial, prints landscape at one page wide):
-  - "Batch Report": Batch Information (label/value), then Materials Consumption with one column
+  - "Batch Report": Batch Information (label/value), Slab Number Details (Total Number of Slabs
+    is a formula: Stop − Start + 1 + Not Printed), then Materials Consumption with one column
     per mixer. Quantities are numbers in kg, kept exact and shown to 3 decimals; a mixer that used
     none holds 0, shown as "—". Total Quantity is a SUM formula over the mixer columns. A
     material's S.No. and name span its size rows, as on screen.

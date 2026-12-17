@@ -113,17 +113,32 @@ export function buildBatchReportWorkbook(r: BatchReport): ExcelJS.Workbook {
     ["Production / Design Name", r.designName],
     ["Total Number of Cycles Running", r.totalCycles, "0"],
   ];
-  info.forEach(([label, value, numFmt], i) => {
-    const row = 5 + i;
-    ws.mergeCells(row, 1, row, 2);
-    ws.mergeCells(row, 3, row, Math.max(5, totalCol - 2));
-    put(ws, row, 1, label, { font: { bold: true, color: { argb: GREY } }, fill: solid(LABEL_FILL), border: true, alignment: { vertical: "middle" } });
-    put(ws, row, 3, value, { font: { bold: true }, border: true, alignment: { vertical: "middle", horizontal: "left" }, numFmt });
-    ws.getRow(row).height = 18;
-  });
+  const infoRows = (first: number, rows: [string, ExcelJS.CellValue, string?][]) =>
+    rows.forEach(([label, value, numFmt], i) => {
+      const row = first + i;
+      ws.mergeCells(row, 1, row, 2);
+      ws.mergeCells(row, 3, row, Math.max(5, totalCol - 2));
+      put(ws, row, 1, label, { font: { bold: true, color: { argb: GREY } }, fill: solid(LABEL_FILL), border: true, alignment: { vertical: "middle" } });
+      put(ws, row, 3, value, { font: { bold: true }, border: true, alignment: { vertical: "middle", horizontal: "left" }, numFmt });
+      ws.getRow(row).height = 18;
+    });
+  infoRows(5, info);
 
-  sectionTitle(ws, 11, "Materials Consumption Details");
-  const head = 12;
+  // Slab Number Details: rows 12–15; the total is a formula, Stop − Start + 1 + Not Printed.
+  sectionTitle(ws, 11, "Slab Number Details");
+  const slabRows: [string, ExcelJS.CellValue, string?][] = r.slabs
+    ? [
+        ["Start Slab Number", r.slabs.start, "0"],
+        ["Stop Slab Number", r.slabs.stop, "0"],
+        ["Number of Slabs Not Printed", r.slabs.notPrinted, "0"],
+        ["Total Number of Slabs", { formula: "C13-C12+1+C14", result: r.slabs.total }, "0"],
+      ]
+    : [["Slab Numbers", "Not entered (saved before slab details were added)"]];
+  infoRows(12, slabRows);
+
+  const materialsTitle = 12 + slabRows.length + 1;
+  sectionTitle(ws, materialsTitle, "Materials Consumption Details");
+  const head = materialsTitle + 1;
   headerRow(ws, head, ["S.No.", "Material Name", "Material Size", ...r.mixers.map((m) => `${m} (kg)`), "Total Quantity (kg)"], firstMixer);
   ws.pageSetup.printTitlesRow = `${head}:${head}`;
 
@@ -173,7 +188,7 @@ export function buildBatchReportWorkbook(r: BatchReport): ExcelJS.Workbook {
     ps,
     pLast,
     `Pigment Details — ${r.batchNumber}`,
-    `${r.batchNumber} · ${shownDate} · ${r.locNumber} · ${r.designName} · ${r.totalCycles} cycles`,
+    `${r.batchNumber} · ${shownDate} · ${r.locNumber} · ${r.designName} · ${r.totalCycles} cycles${r.slabs ? ` · slabs ${r.slabs.start}–${r.slabs.stop} (${r.slabs.total} total)` : ""}`,
   );
   headerRow(ps, 4, ["Mixer", "Original Pigment Details", ...r.rangeColumns.map((c) => `Cycles ${c}`)]);
   ps.pageSetup.printTitlesRow = "4:4";

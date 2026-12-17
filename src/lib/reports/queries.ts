@@ -3,6 +3,7 @@ import { format, parseISO, startOfWeek } from "date-fns";
 import { round } from "@/lib/formula/calc";
 import type { Group } from "@/lib/reports/period";
 import { searchProduction } from "@/lib/search/queries";
+import type { SlabDetails } from "@/lib/production/slabs";
 import type { PigmentLine, ProductionDetail } from "@/lib/search/types";
 import { nameKey } from "@/lib/utils";
 
@@ -32,6 +33,10 @@ export interface PeriodRow {
   mixerCycles: Record<string, number>;
   changedMixers: number;
   changeEntries: number;
+  /** Total Number of Slabs, added up over the records that have slab details. */
+  slabs: number;
+  /** Records without slab details (saved before they were added). */
+  recordsWithoutSlabs: number;
   pigmentKg: number;
   materialKg: number;
 }
@@ -79,6 +84,8 @@ function emptyPeriod(key: string, label: string): PeriodRow & { batchSet: Set<st
     mixerCycles: {},
     changedMixers: 0,
     changeEntries: 0,
+    slabs: 0,
+    recordsWithoutSlabs: 0,
     pigmentKg: 0,
     materialKg: 0,
   };
@@ -88,6 +95,8 @@ function addRecord(p: ReturnType<typeof emptyPeriod>, r: ProductionDetail) {
   p.records++;
   p.batchSet.add(nameKey(r.batchNumber));
   p.cycles += r.totalCycles;
+  if (r.slabs) p.slabs += r.slabs.total;
+  else p.recordsWithoutSlabs++;
   for (const m of r.mixers) {
     p.mixerCycles[m.label] = (p.mixerCycles[m.label] ?? 0) + r.totalCycles;
     if (m.cycleTimeChanged && m.changes.length) {
@@ -165,6 +174,7 @@ export interface ConsumptionRow {
   batchNumber: string;
   locNumber: string;
   designName: string;
+  slabs: SlabDetails | null;
   pigmentKg: number;
   materialKg: number;
   pigments: { name: string; kg: number }[];
@@ -217,6 +227,7 @@ export async function getConsumptionReport(from: string, to: string): Promise<Co
       batchNumber: r.batchNumber,
       locNumber: r.locNumber,
       designName: r.designName,
+      slabs: r.slabs,
       pigmentKg: r.pigmentKg,
       materialKg: r.materialKg,
       pigments: sorted(pig).map(({ name, kg }) => ({ name, kg })),

@@ -10,6 +10,7 @@ import { valueSuggestions } from "@/lib/suggestions";
 export type FilterField =
   | { key: string; label: string; type: "suggest"; suggestions: string[]; placeholder?: string }
   | { key: string; label: string; type: "select"; options: { value: string; label: string }[] }
+  | { key: string; label: string; type: "number"; placeholder?: string }
   | { key: "dates"; label: string; type: "dateRange" };
 
 /**
@@ -78,6 +79,20 @@ export function SearchFilters({
                 />
               </div>
               {dateError && <p className="field-error">{dateError}</p>}
+            </div>
+          ) : field.type === "number" ? (
+            <div key={field.key}>
+              <label htmlFor={`f-${field.key}`} className="field-label">{field.label}</label>
+              <input
+                id={`f-${field.key}`}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                className="field-input tabular-nums"
+                placeholder={field.placeholder}
+                value={values[field.key] ?? ""}
+                onChange={(e) => set(field.key, e.target.value.replace(/\D/g, "").slice(0, 9))}
+              />
             </div>
           ) : field.type === "select" ? (
             <div key={field.key}>

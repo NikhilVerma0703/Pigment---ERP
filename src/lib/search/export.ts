@@ -141,10 +141,26 @@ export async function writeProductionSheets(wb: ExcelJS.Workbook, f: Filters): P
       { header: "Total Cycles", key: "cycles" },
       { header: "Mixers Used", key: "mixers" },
       { header: "Roymix Used", key: "roymix" },
+      { header: "Start Slab Number", key: "slabStart", fmt: "0" },
+      { header: "Stop Slab Number", key: "slabStop", fmt: "0" },
+      { header: "Slabs Not Printed", key: "slabNot", fmt: "0" },
+      { header: "Total Number of Slabs", key: "slabTotal", fmt: "0" },
       { header: "Pigment Consumed (kg)", key: "pig", fmt: KG },
       { header: "Materials Consumed (kg)", key: "mat", fmt: KG },
     ],
-    records.map((r) => ({ ...base(r), cycles: r.totalCycles, mixers: r.mixersUsed, roymix: r.roymixUsed ? "Yes" : "No", pig: r.pigmentKg, mat: r.materialKg })),
+    records.map((r) => ({
+      ...base(r),
+      cycles: r.totalCycles,
+      mixers: r.mixersUsed,
+      roymix: r.roymixUsed ? "Yes" : "No",
+      // Blank for a record saved before slab details were added.
+      slabStart: r.slabs?.start ?? null,
+      slabStop: r.slabs?.stop ?? null,
+      slabNot: r.slabs?.notPrinted ?? null,
+      slabTotal: r.slabs?.total ?? null,
+      pig: r.pigmentKg,
+      mat: r.materialKg,
+    })),
   );
   addSheet(
     wb,

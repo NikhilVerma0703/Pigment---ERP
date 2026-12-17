@@ -14,7 +14,7 @@ export type SearchTab = (typeof SEARCH_TABS)[number]["value"];
 
 export const FILTER_KEYS: Record<SearchTab, readonly string[]> = {
   formulas: ["name", "type", "material"], // formulas have no date
-  production: ["batch", "loc", "design", "pigment", "from", "to"],
+  production: ["batch", "loc", "design", "slab", "pigment", "from", "to"],
   pigments: ["pigment", "batch", "loc", "from", "to"],
   materials: ["material", "batch", "loc", "mixer", "from", "to"],
 };
@@ -43,6 +43,7 @@ export function parseFilters(tab: SearchTab, params: Params): Filters {
     const v = read(params, key).slice(0, 120);
     if (!v) continue;
     if ((key === "from" || key === "to") && !DATE_RE.test(v)) continue;
+    if (key === "slab" && !/^\d{1,9}$/.test(v)) continue; // a slab number: digits only
     out[key] = v;
   }
   return out;

@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { slotMixer } from "@/lib/production/constants";
 import { NOT_ON_LIST, pigmentFields, unknownPigmentPaths } from "@/lib/production/formula-pigments";
 import { isPercentCategory, materialSpec, percentQuantity, resinKg } from "@/lib/production/materials";
+import { slabErrors, slabsEntered, slabTotals } from "@/lib/production/slabs";
 import {
   activeMixerSlots,
   materialEntryUsed,
@@ -39,6 +40,11 @@ export type SaveProductionResult =
  * from this record: editing or deleting it changes the deduction with it).
  * When editing, names the record was already saved with are also accepted, so
  * records from before this rule stay editable.
+ *
+ * Slab Number Details: Start and Stop Slab Number are required (Stop ≥ Start,
+ * whole numbers; a blank Number of Slabs Not Printed is 0). Total Number of
+ * Slabs is worked out here, never taken from the form. A record saved before
+ * slab details existed may be edited with them still blank.
  */
 export async function saveProduction(raw: unknown, editId?: string): Promise<SaveProductionResult> {
   if (editId !== undefined && (typeof editId !== "string" || !editId || editId.length > 64)) {
@@ -55,6 +61,14 @@ export async function saveProduction(raw: unknown, editId?: string): Promise<Sav
   }
   const input = parsed.data;
 
+  // A new record must have slab details; so must an edited one that has them.
+  const savedWithoutSlabs =
+    !!editId && (await prisma.productionRecord.findUnique({ where: { id: editId }, select: { startSlabNo: true } }))?.startSlabNo === null;
+  const slabProblems = slabErrors(input, !savedWithoutSlabs);
+  if (Object.keys(slabProblems).length > 0) {
+    return { ok: false, error: "Please correct the Slab Number Details.", fieldErrors: slabProblems as Record<string, string> };
+  }
+  const slabs = slabsEntered(input) ? slabTotals(input) : null;
 
   const usedKeys = [...new Set(pigmentFields(input).map((p) => nameKey(p.name)))];
   const [knownFormulas, knownStock, keptNames] = await Promise.all([
@@ -156,6 +170,10 @@ export async function saveProduction(raw: unknown, editId?: string): Promise<Sav
           totalCycles: Number(input.totalCycles),
           mixersUsed: Number(input.mixersUsed),
           roymixUsed: input.roymixUsed === "YES",
+          startSlabNo: slabs?.start ?? null,
+          stopSlabNo: slabs?.stop ?? null,
+          slabsNotPrinted: slabs?.notPrinted ?? null,
+          totalSlabs: slabs?.total ?? null,
         };
         const nextSerialNo = async () => {
           const { _max } = await tx.productionRecord.aggregate({ _max: { serialNo: true } });

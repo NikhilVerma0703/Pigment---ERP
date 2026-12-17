@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MAX_CYCLE_CHANGES, MAX_REGULAR_MIXERS, MIXER_SLOTS, ROYMIX_INDEX } from "@/lib/production/constants";
 import { isPercentCategory, resinKg } from "@/lib/production/materials";
+import { slabErrors } from "@/lib/production/slabs";
 
 // What the Daily Production form submits. Shared by the client form (React
 // Hook Form resolver) and the save action, which parses it again.
@@ -69,9 +70,19 @@ export const productionInputSchema = z
       .regex(INT_RE, "Enter a whole number")
       .refine((v) => Number(v) <= MAX_REGULAR_MIXERS, `Enter a number from 0 to ${MAX_REGULAR_MIXERS}`),
     roymixUsed: z.enum(["NO", "YES"]),
+    // Slab Number Details (lib/production/slabs). Checked here once anything is
+    // entered; whether they may stay blank is decided by the form and the save
+    // action (a new record must have them).
+    startSlabNo: z.string().max(20),
+    stopSlabNo: z.string().max(20),
+    slabsNotPrinted: z.string().max(20),
     mixers: z.array(mixer).length(MIXER_SLOTS),
   })
   .superRefine((v, ctx) => {
+    for (const [field, message] of Object.entries(slabErrors(v, false))) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: [field] });
+    }
+
     const totalCycles = INT_RE.test(v.totalCycles.trim()) ? Number(v.totalCycles) : null;
     const slots = activeMixerSlots(v.mixersUsed, v.roymixUsed);
     if (slots.length === 0 && INT_RE.test(v.mixersUsed.trim())) {

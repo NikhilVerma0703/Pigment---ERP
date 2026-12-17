@@ -78,6 +78,35 @@ export function BatchReportView({
         ))}
       </dl>
 
+      {/* Slab Number Details */}
+      <section>
+        <h3 className="mb-2 text-sm font-semibold text-gray-800">Slab Number Details</h3>
+        {r.slabs ? (
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-gray-200 bg-gray-200 lg:grid-cols-4">
+            {(
+              [
+                ["Start Slab Number", String(r.slabs.start), null],
+                ["Stop Slab Number", String(r.slabs.stop), null],
+                ["Number of Slabs Not Printed", String(r.slabs.notPrinted), null],
+                ["Total Number of Slabs", String(r.slabs.total), `${r.slabs.printed} printed + ${r.slabs.notPrinted} not printed`],
+              ] as const
+            ).map(([k, v, hint]) => (
+              <div key={k} className="bg-white px-4 py-3">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-gray-500">{k}</dt>
+                <dd className={cn("mt-0.5 font-semibold tabular-nums text-gray-900", hint && "text-brand-800")}>
+                  {v}
+                  {hint && <span className="ml-2 text-xs font-normal text-gray-500">({hint})</span>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="rounded-lg border border-dashed border-gray-200 px-4 py-3 text-sm text-gray-500">
+            Not entered — this record was saved before slab details were added.
+          </p>
+        )}
+      </section>
+
       {/* 2. Materials consumption — vertical */}
       <section>
         <h3 className="mb-2 text-sm font-semibold text-gray-800">Materials Consumption Details</h3>

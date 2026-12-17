@@ -8,6 +8,7 @@ import { RecordDetailModal } from "@/components/search/RecordDetail";
 import { formatQty } from "@/lib/formula/calc";
 import type { DetailRef, MaterialDaily, MaterialRow, PigmentSummary, PigmentTxn } from "@/lib/search/types";
 import { cn } from "@/lib/utils";
+import { slabRange, type SlabDetails } from "@/lib/production/slabs";
 
 const day = (d: string) => format(parseISO(d), "dd MMM yyyy");
 const kg = (v: number) => `${formatQty(v)} kg`;
@@ -64,6 +65,7 @@ export interface ProductionResultRow {
   locNumber: string;
   designName: string;
   totalCycles: number;
+  slabs: SlabDetails | null;
   mixers: string;
   pigments: string;
   pigmentKg: number;
@@ -82,6 +84,9 @@ export function ProductionResults({ rows }: { rows: ProductionResultRow[] }) {
     { key: "loc", header: "LOC Number", render: (r) => r.locNumber, sort: (r) => r.locNumber.toLowerCase() },
     { key: "design", header: "Production/Design", render: (r) => r.designName, sort: (r) => r.designName.toLowerCase() },
     { key: "cycles", header: "Cycles", align: "right", render: (r) => r.totalCycles, sort: (r) => r.totalCycles },
+    { key: "slabNos", header: "Slab Numbers", render: (r) => (r.slabs ? slabRange(r.slabs) : "—"), sort: (r) => r.slabs?.start ?? -1, className: "whitespace-nowrap tabular-nums" },
+    { key: "notPrinted", header: "Not Printed", align: "right", render: (r) => r.slabs?.notPrinted ?? "—", sort: (r) => r.slabs?.notPrinted ?? -1 },
+    { key: "slabs", header: "Total Slabs", align: "right", render: (r) => r.slabs?.total ?? "—", sort: (r) => r.slabs?.total ?? -1 },
     { key: "mixers", header: "Mixers", render: (r) => r.mixers, className: "whitespace-nowrap" },
     { key: "pigments", header: "Formula/Pigments Used", render: (r) => r.pigments || "—", className: "min-w-[180px]" },
     { key: "pigKg", header: "Pigment Consumed", align: "right", render: (r) => kg(r.pigmentKg), sort: (r) => r.pigmentKg },
