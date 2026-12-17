@@ -11,50 +11,9 @@ function pctRemaining(s: StockRow): number {
   return Math.max(0, Math.min(100, (s.remainingKg / s.totalKg) * 100));
 }
 
-/** Visual palette: one swatch per pigment with its remaining stock. */
-export function StockPalette({ stocks }: { stocks: StockRow[] }) {
-  return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3">
-      {stocks.map((s) => {
-        const short = s.remainingKg < 0;
-        return (
-          <div key={s.id} className="rounded-lg border border-gray-200 bg-white p-3">
-            <div className="flex items-center gap-2.5">
-              <span
-                className="h-8 w-8 shrink-0 rounded-full border border-black/10 shadow-inner"
-                style={{ backgroundColor: s.color }}
-                aria-hidden
-              />
-              <div className="min-w-0">
-                <div className="truncate text-sm font-semibold text-gray-900" title={s.name}>{s.name}</div>
-                <div className={cn("text-xs tabular-nums", short ? "font-semibold text-red-600" : "text-gray-600")}>
-                  {short ? `Short ${kg(-s.remainingKg)}` : `${kg(s.remainingKg)} left`}
-                </div>
-              </div>
-            </div>
-            <div
-              className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-gray-100"
-              role="meter"
-              aria-label={`${s.name} remaining`}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(pctRemaining(s))}
-            >
-              <div className="h-full rounded-full" style={{ width: `${pctRemaining(s)}%`, backgroundColor: s.color }} />
-            </div>
-            <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-gray-500">
-              <span>Stock {formatQty(s.totalKg)}</span>
-              <span>Used {formatQty(s.consumedKg)}</span>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/** Live stock record. Total Stock = Initial + Manual additions/adjustments +
- *  Formula production; Consumed = Daily Production; Remaining = Total − Consumed. */
+/** Stock summary, one row per pigment/colour/formula on the stock list.
+ *  Total Stock = Initial + Manual additions/adjustments + Formula production;
+ *  Consumed = Daily Production; Remaining = Total − Consumed. */
 export function StockTable({ stocks }: { stocks: StockRow[] }) {
   const sum = (f: (s: StockRow) => number) => stocks.reduce((t, s) => t + f(s), 0);
   const num = "px-3 py-2.5 text-right tabular-nums";
@@ -83,10 +42,7 @@ export function StockTable({ stocks }: { stocks: StockRow[] }) {
               <tr key={s.id}>
                 <td className="px-3 py-2.5 text-gray-600">{i + 1}</td>
                 <td className="px-3 py-2.5">
-                  <span className="flex items-center gap-2 font-medium text-gray-900">
-                    <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: s.color }} aria-hidden />
-                    {s.name}
-                  </span>
+                  <span className="font-medium text-gray-900">{s.name}</span>
                 </td>
                 <td className={cn(num, "text-gray-600")}>{kg(s.initialKg)}</td>
                 <td className={cn(num, "text-gray-600")}>{kg(s.manualKg)}</td>

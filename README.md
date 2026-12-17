@@ -33,7 +33,7 @@ src/components/ui/          SuggestCombobox — free-text input with suggestions
                             DownloadPdfButton
 src/components/search/      SearchFilters, DataTable, RecordDetail, SearchResults
 src/components/formula/     FormulaForm, RequirementTable, FormulaEntries (paged table + filter)
-src/components/stock/       StockEntryForm, StockOverview (palette + live table),
+src/components/stock/       StockEntryForm, StockOverview (Stock Summary table),
                             MaterialsConsumption, ConsumptionCharts (Recharts)
 src/components/production/  ProductionForm, MixerSection (pigments, cycle changes,
                             materials), PigmentTable
@@ -79,9 +79,13 @@ prisma/                     schema.prisma + migrations/
 ## Stocks and Consumption rules (`src/lib/stock/consumption.ts`, `loadPigmentLedger`)
 
 - Stock is kept for pigments/colours and formulas only (materials are consumption-only).
+- The page shows stock as the Stock Summary table (S.No., Pigment/Color, Initial Stock, Manual
+  Additions, From Formulas, Total Stock, Consumed, Remaining, Remaining %, Adjust, History), with
+  no colour swatches. Each stock row still stores a colour (`pigment_stocks.color`), shown only in
+  Searching → Stock & Pigment Consumption.
 - Total Stock = Initial stock + Manual additions (± adjustments) + Formula production.
   - Manual movements are `pigment_stock_entries` rows: INITIAL (a pigment's first quantity),
-    ADDITION, ADJUSTMENT (signed). The Live Stock table's Adjust writes a new row; nothing is
+    ADDITION, ADJUSTMENT (signed). The Stock Summary table's Adjust writes a new row; nothing is
     overwritten.
   - Formula Creation adds stock: every saved formula adds its Total Quantity Required to its own
     name's stock (a stock row is created on first save). The same formula name can be saved again
@@ -91,7 +95,7 @@ prisma/                     schema.prisma + migrations/
 - Formula production and consumption are read from their own records, never copied into stock
   rows, so re-reading or re-saving can never add or deduct twice.
 - Transaction history: Searching → Stock & Pigment Consumption (also the History link on each
-  Live Stock row), with the running balance after each transaction.
+  Stock Summary row), with the running balance after each transaction.
 - Dashboard → Pigment Details Search: current stock plus the latest formula saved under the name.
 
 ## Searching (`src/lib/search`)

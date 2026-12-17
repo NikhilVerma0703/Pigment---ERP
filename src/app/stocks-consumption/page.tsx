@@ -4,7 +4,7 @@ import { ConsumptionTrendChart, MostConsumedChart, StockComparisonChart } from "
 import { MaterialsConsumption } from "@/components/stock/MaterialsConsumption";
 import { LowStockAlerts } from "@/components/stock/LowStockAlerts";
 import { StockEntryForm } from "@/components/stock/StockEntryForm";
-import { StockPalette, StockTable, UntrackedNotice } from "@/components/stock/StockOverview";
+import { StockTable, UntrackedNotice } from "@/components/stock/StockOverview";
 import { AnalyticsRangeSelect } from "@/components/stock/AnalyticsRangeSelect";
 import { parseAnalyticsRange } from "@/lib/stock/constants";
 import { getStockPageData } from "@/lib/stock/queries";
@@ -31,18 +31,13 @@ export default async function StocksConsumptionPage({
         <h2 className="mb-4 text-base font-semibold text-pacific-dark">Stock</h2>
         <StockEntryForm suggestions={data.pigmentSuggestions} />
 
-        <h3 className="mb-3 mt-8 text-sm font-semibold text-gray-800">Live Stock</h3>
+        <h3 className="mb-3 mt-8 text-sm font-semibold text-gray-800">Stock Summary</h3>
         {data.stocks.length === 0 ? (
           <p className="rounded-lg border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500">
             No pigment stock yet. Add pigments above to start tracking.
           </p>
         ) : (
-          <>
-            <StockPalette stocks={data.stocks} />
-            <div className="mt-4">
-              <StockTable stocks={data.stocks} />
-            </div>
-          </>
+          <StockTable stocks={data.stocks} />
         )}
         <UntrackedNotice untracked={data.untracked} />
       </section>

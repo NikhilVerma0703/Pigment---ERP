@@ -61,10 +61,7 @@ export function LowStockAlerts({ stocks }: { stocks: StockRow[] }) {
               return (
                 <tr key={r.id} className={st.row}>
                   <td className="px-3 py-2.5">
-                    <span className="flex items-center gap-2 font-medium text-gray-900">
-                      <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: r.color }} aria-hidden />
-                      {r.name}
-                    </span>
+                    <span className="font-medium text-gray-900">{r.name}</span>
                   </td>
                   <td className="px-3 py-2.5 text-right tabular-nums">{kg(r.totalKg)}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums">{kg(r.consumedKg)}</td>

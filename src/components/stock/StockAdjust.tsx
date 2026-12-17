@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { adjustStock } from "@/app/stocks-consumption/actions";
 import { cn } from "@/lib/utils";
 
-/** "Adjust" and "History" actions for one pigment in the Live Stock table. */
+/** "Adjust" and "History" actions for one pigment in the Stock Summary table. */
 export function StockActions({ pigmentId, name }: { pigmentId: string; name: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
