@@ -43,7 +43,8 @@ src/lib/formula/            calc.ts (Requirement Table maths), schema.ts (zod),
 src/lib/production/         schema.ts (zod + cycle-range rules), queries.ts, constants.ts
 src/lib/stock/              consumption.ts (pure rules), queries.ts (page data), schema.ts
 src/lib/search/             filters.ts, queries.ts, export.ts (exceljs), types.ts
-src/lib/reports/            period.ts (periods, validation), queries.ts (summaries)
+src/lib/reports/            period.ts (periods, validation), queries.ts (summaries),
+                            batch.ts (Batch Details Report), batch-excel.ts (its .xlsx)
 src/lib/pdf/                document.ts (shared PDF layout), batch-report.ts, pigment-detail.ts
 prisma/                     schema.prisma + migrations/
 ```
@@ -157,7 +158,15 @@ prisma/                     schema.prisma + migrations/
 - Dashboard: use "Search Batch Number" (every saved record; a repeated batch number is shown with
   its date and S.No.) or click a Batch Number in Recent Pigment Packing Details (`/dashboard?batch=<id>`).
   Searching: a Daily Production result opens `/searching/batch/<id>` (Back to Search, Print).
-- Exports: Excel `GET /api/batch-report/<id>`; "Download PDF" (see PDF reports).
+- Exports: "Export Excel" → `GET /api/batch-report/<id>` (`src/lib/reports/batch-excel.ts`);
+  "Download PDF" (see PDF reports).
+- Excel workbook (`batch-report_<batch>_<date>.xlsx`, Arial, prints landscape at one page wide):
+  - "Batch Report": Batch Information (label/value), then Materials Consumption with one column
+    per mixer. Quantities are numbers in kg, kept exact and shown to 3 decimals; a mixer that used
+    none holds 0, shown as "—". Total Quantity is a SUM formula over the mixer columns. A
+    material's S.No. and name span its size rows, as on screen.
+  - "Pigment Details": a row per mixer, the original pigments, a column per cycle range (header
+    row frozen).
 
 ## PDF reports (`src/lib/pdf`)
 
