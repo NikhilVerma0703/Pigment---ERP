@@ -130,6 +130,7 @@ enum MixerKind {
 model ProductionRecord {
   id          String   @id @default(cuid())
   date        DateTime @db.Date
+  /// Not entered on the form: a new record gets the next number on save.
   serialNo    Int      @unique @map("serial_no")
   batchNumber String   @map("batch_number")
   locNumber   String   @map("loc_number")

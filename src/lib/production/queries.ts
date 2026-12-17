@@ -85,11 +85,6 @@ export async function getProductionSuggestions(): Promise<ProductionSuggestions>
   };
 }
 
-export async function getNextProductionSerialNo(): Promise<number> {
-  const { _max } = await prisma.productionRecord.aggregate({ _max: { serialNo: true } });
-  return (_max.serialNo ?? 0) + 1;
-}
-
 export interface RecentProduction {
   id: string;
   date: string;

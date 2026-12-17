@@ -23,6 +23,9 @@ export type SaveProductionResult =
  * writes the record, its mixers, pigment rows, cycle changes and materials in
  * one transaction.
  *
+ * S.No. is not entered on the form: a new record gets the next number (highest
+ * so far + 1) inside the save transaction, and an edited record keeps its own.
+ *
  * Only the active mixers are saved: Mixer 1 … Mixer N and, when Roymix Used
  * is Yes, the Roymix Mixer (the form keeps every slot so changing either
  * field does not lose typing). Blank rows are dropped. A
@@ -43,7 +46,6 @@ export async function saveProduction(raw: unknown, editId?: string): Promise<Sav
     return { ok: false, error: "Please correct the highlighted fields.", fieldErrors };
   }
   const input = parsed.data;
-  const serialNo = Number(input.serialNo);
   const mixers = activeMixerSlots(input.mixersUsed, input.roymixUsed).map((slot) => ({
     ...input.mixers[slot],
     ...slotMixer(slot),
@@ -86,101 +88,101 @@ export async function saveProduction(raw: unknown, editId?: string): Promise<Sav
     });
   };
 
-  try {
-    const record = await prisma.$transaction(async (tx) => {
-      if (editId && !(await tx.productionRecord.findUnique({ where: { id: editId }, select: { id: true } }))) {
-        throw new FieldError("", "This production record no longer exists.");
-      }
-      if (await tx.productionRecord.findFirst({ where: { serialNo, ...(editId ? { NOT: { id: editId } } : {}) }, select: { id: true } })) {
-        throw new FieldError("serialNo", `S.No. ${serialNo} is already used`);
-      }
+  // Two new records saved at the same moment can pick the same next S.No.; the
+  // unique index rejects the second, which then simply takes the following number.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const record = await prisma.$transaction(async (tx) => {
+        if (editId && !(await tx.productionRecord.findUnique({ where: { id: editId }, select: { id: true } }))) {
+          throw new FieldError("", "This production record no longer exists.");
+        }
 
-      const pigmentKeys = new Set<string>();
-      for (const m of mixers) {
-        for (const r of m.pigments) if (r.name.trim()) pigmentKeys.add(nameKey(r.name));
-        for (const c of m.changes) for (const r of c.pigments) if (r.name.trim()) pigmentKeys.add(nameKey(r.name));
-      }
-      const formulas = await tx.formula.findMany({
-        where: { nameKey: { in: [...pigmentKeys] } },
-        select: { id: true, nameKey: true },
-        orderBy: { createdAt: "asc" }, // later entries win below: the latest saved formula
-      });
-      const formulaByKey = new Map(formulas.map((f) => [f.nameKey, f.id]));
-      const withFormula = <T extends { nameKey: string }>(row: T) => ({
-        ...row,
-        formulaId: formulaByKey.get(row.nameKey) ?? null,
-      });
-
-      // EDIT: the same record is updated in place and its mixers (with their
-      // pigments, cycle changes and materials) are replaced, so nothing is
-      // duplicated. Stock and consumption follow, being read from the records.
-      if (editId) await tx.productionMixer.deleteMany({ where: { recordId: editId } });
-      const recordData = {
-        date: new Date(`${input.date}T00:00:00.000Z`),
-        serialNo,
-        batchNumber: cleanName(input.batchNumber),
-        locNumber: cleanName(input.locNumber),
-        designName: cleanName(input.designName),
-        totalCycles: Number(input.totalCycles),
-        mixersUsed: Number(input.mixersUsed),
-        roymixUsed: input.roymixUsed === "YES",
-      };
-      const created = editId
-        ? await tx.productionRecord.update({ where: { id: editId }, data: recordData, select: { id: true, serialNo: true } })
-        : await tx.productionRecord.create({ data: recordData, select: { id: true, serialNo: true } });
-
-      for (const m of mixers) {
-        const changed = m.cycleTimeChanged === "YES";
-        const mixer = await tx.productionMixer.create({
-          data: {
-            recordId: created.id,
-            kind: m.kind,
-            position: m.position,
-            cycleTimeChanged: changed,
-            changeCount: changed ? m.changes.length : 0,
-            pigments: { create: filledPigments(m.pigments).map(withFormula) },
-            materials: { create: materialRows(m.materials) },
-          },
-          select: { id: true },
+        const pigmentKeys = new Set<string>();
+        for (const m of mixers) {
+          for (const r of m.pigments) if (r.name.trim()) pigmentKeys.add(nameKey(r.name));
+          for (const c of m.changes) for (const r of c.pigments) if (r.name.trim()) pigmentKeys.add(nameKey(r.name));
+        }
+        const formulas = await tx.formula.findMany({
+          where: { nameKey: { in: [...pigmentKeys] } },
+          select: { id: true, nameKey: true },
+          orderBy: { createdAt: "asc" }, // later entries win below: the latest saved formula
+        });
+        const formulaByKey = new Map(formulas.map((f) => [f.nameKey, f.id]));
+        const withFormula = <T extends { nameKey: string }>(row: T) => ({
+          ...row,
+          formulaId: formulaByKey.get(row.nameKey) ?? null,
         });
 
-        if (!changed) continue;
-        for (const [ci, c] of m.changes.entries()) {
-          await tx.productionCycleChange.create({
+        // EDIT: the same record is updated in place and its mixers (with their
+        // pigments, cycle changes and materials) are replaced, so nothing is
+        // duplicated. Stock and consumption follow, being read from the records.
+        if (editId) await tx.productionMixer.deleteMany({ where: { recordId: editId } });
+        const recordData = {
+          date: new Date(`${input.date}T00:00:00.000Z`),
+          batchNumber: cleanName(input.batchNumber),
+          locNumber: cleanName(input.locNumber),
+          designName: cleanName(input.designName),
+          totalCycles: Number(input.totalCycles),
+          mixersUsed: Number(input.mixersUsed),
+          roymixUsed: input.roymixUsed === "YES",
+        };
+        const nextSerialNo = async () => {
+          const { _max } = await tx.productionRecord.aggregate({ _max: { serialNo: true } });
+          return (_max.serialNo ?? 0) + 1;
+        };
+        const created = editId
+          ? await tx.productionRecord.update({ where: { id: editId }, data: recordData, select: { id: true, serialNo: true } })
+          : await tx.productionRecord.create({ data: { ...recordData, serialNo: await nextSerialNo() }, select: { id: true, serialNo: true } });
+
+        for (const m of mixers) {
+          const changed = m.cycleTimeChanged === "YES";
+          const mixer = await tx.productionMixer.create({
             data: {
-              mixerId: mixer.id,
-              seq: ci + 1,
-              fromCycle: Number(c.fromCycle),
-              toCycle: Number(c.toCycle),
-              pigments: {
-                create: filledPigments(c.pigments).map((p) => ({ ...withFormula(p), mixerId: mixer.id })),
-              },
+              recordId: created.id,
+              kind: m.kind,
+              position: m.position,
+              cycleTimeChanged: changed,
+              changeCount: changed ? m.changes.length : 0,
+              pigments: { create: filledPigments(m.pigments).map(withFormula) },
+              materials: { create: materialRows(m.materials) },
             },
+            select: { id: true },
           });
+
+          if (!changed) continue;
+          for (const [ci, c] of m.changes.entries()) {
+            await tx.productionCycleChange.create({
+              data: {
+                mixerId: mixer.id,
+                seq: ci + 1,
+                fromCycle: Number(c.fromCycle),
+                toCycle: Number(c.toCycle),
+                pigments: {
+                  create: filledPigments(c.pigments).map((p) => ({ ...withFormula(p), mixerId: mixer.id })),
+                },
+              },
+            });
+          }
         }
+
+        return created;
+      });
+
+      revalidatePath("/pigment-packing");
+      revalidatePath("/stocks-consumption");
+      return { ok: true, ...record };
+    } catch (err) {
+      if (err instanceof FieldError) {
+        return { ok: false, error: err.message, fieldErrors: err.field ? { [err.field]: err.message } : undefined };
       }
-
-      return created;
-    });
-
-    revalidatePath("/pigment-packing");
-    revalidatePath("/stocks-consumption");
-    return { ok: true, ...record };
-  } catch (err) {
-    if (err instanceof FieldError) {
-      return { ok: false, error: err.message, fieldErrors: err.field ? { [err.field]: err.message } : undefined };
+      const serialClash =
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === "P2002" &&
+        err.meta?.modelName === "ProductionRecord";
+      if (serialClash && !editId && attempt < 5) continue;
+      console.error("saveProduction failed", err);
+      return { ok: false, error: "The production record could not be saved. Please try again." };
     }
-    // Two saves racing past the check above meet the unique index instead.
-    if (
-      err instanceof Prisma.PrismaClientKnownRequestError &&
-      err.code === "P2002" &&
-      err.meta?.modelName === "ProductionRecord"
-    ) {
-      const message = `S.No. ${serialNo} is already used`;
-      return { ok: false, error: message, fieldErrors: { serialNo: message } };
-    }
-    console.error("saveProduction failed", err);
-    return { ok: false, error: "The production record could not be saved. Please try again." };
   }
 }
 

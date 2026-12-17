@@ -54,11 +54,6 @@ const requiredText = (label: string) => z.string().trim().min(1, `${label} is re
 export const productionInputSchema = z
   .object({
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date is required"),
-    serialNo: z
-      .string()
-      .trim()
-      .regex(INT_RE, "S.No. must be a whole number")
-      .refine((v) => Number(v) > 0 && Number(v) <= 2_147_483_647, "S.No. must be greater than 0"),
     batchNumber: requiredText("Batch Number"),
     locNumber: requiredText("LOC Number"),
     designName: requiredText("Production/Design Name"),

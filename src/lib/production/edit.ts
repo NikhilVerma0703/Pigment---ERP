@@ -87,7 +87,6 @@ export async function getProductionForEdit(
     batchNumber: r.batchNumber,
     values: {
       date: r.date.toISOString().slice(0, 10),
-      serialNo: String(r.serialNo),
       batchNumber: r.batchNumber,
       locNumber: r.locNumber,
       designName: r.designName,

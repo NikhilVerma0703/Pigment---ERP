@@ -17,10 +17,9 @@ import { MAX_REGULAR_MIXERS, MIXER_SLOTS, ROYMIX_INDEX, ROYMIX_LABEL } from "@/l
 import type { ProductionSuggestions } from "@/lib/production/queries";
 import { activeMixerSlots, productionInputSchema, type ProductionInput } from "@/lib/production/schema";
 
-function defaults(serialNo: number, date = format(new Date(), "yyyy-MM-dd")): ProductionInput {
+function defaults(date = format(new Date(), "yyyy-MM-dd")): ProductionInput {
   return {
     date,
-    serialNo: String(serialNo),
     batchNumber: "",
     locNumber: "",
     designName: "",
@@ -48,11 +47,9 @@ const TEXT_FIELDS = [
 
 export function ProductionForm({
   suggestions,
-  nextSerialNo,
   editing,
 }: {
   suggestions: ProductionSuggestions;
-  nextSerialNo: number;
   /** A saved record opened with Edit: the form starts with its values and
    *  saving updates that record. */
   editing?: { id: string; serialNo: number; batchNumber: string; values: ProductionInput };
@@ -67,7 +64,7 @@ export function ProductionForm({
 
   const methods = useForm<ProductionInput>({
     resolver: zodResolver(productionInputSchema),
-    defaultValues: editing?.values ?? defaults(nextSerialNo),
+    defaultValues: editing?.values ?? defaults(),
     mode: "onTouched",
   });
   const {
@@ -103,7 +100,7 @@ export function ProductionForm({
         return;
       }
       toast.success(`Daily production saved (S.No. ${result.serialNo})`);
-      reset(defaults(result.serialNo + 1, getValues("date")));
+      reset(defaults(getValues("date")));
       window.scrollTo({ top: 0, behavior: "smooth" });
       router.refresh();
     });
@@ -131,23 +128,11 @@ export function ProductionForm({
         {/* 1. Basic production details */}
         <section className="card p-5">
           <h2 className="mb-4 text-base font-semibold text-pacific-dark">Basic Production Details</h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label htmlFor="date" className="field-label">Date</label>
               <input id="date" type="date" className="field-input" aria-invalid={!!errors.date || undefined} {...register("date")} />
               {errors.date && <p className="field-error">{errors.date.message}</p>}
-            </div>
-            <div>
-              <label htmlFor="serialNo" className="field-label">S.No.</label>
-              <input
-                id="serialNo"
-                type="text"
-                inputMode="numeric"
-                className="field-input"
-                aria-invalid={!!errors.serialNo || undefined}
-                {...register("serialNo")}
-              />
-              {errors.serialNo && <p className="field-error">{errors.serialNo.message}</p>}
             </div>
             {TEXT_FIELDS.map((f) => (
               <div key={f.name}>
@@ -239,7 +224,7 @@ export function ProductionForm({
               type="button"
               className="btn-secondary"
               disabled={saving}
-              onClick={() => reset(editing ? editing.values : defaults(nextSerialNo, getValues("date")))}
+              onClick={() => reset(editing ? editing.values : defaults(getValues("date")))}
             >
               <RotateCcw className="h-4 w-4" /> {editing ? "Discard changes" : "Clear"}
             </button>

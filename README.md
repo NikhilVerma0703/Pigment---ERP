@@ -66,6 +66,11 @@ prisma/                     schema.prisma + migrations/
 
 ## Pigment Packing Details — Daily Production rules
 
+- Basic Production Details: Date, Batch Number, LOC Number, Production Name/Design Name, Total
+  Number of Cycles Running, Number of Mixers Used, Roymix Used. There is no S.No. field: a new
+  record gets the next S.No. on save (highest so far + 1, assigned in the save transaction and
+  retried if two saves collide); editing keeps the record's S.No. It still identifies records in
+  Recent Pigment Packing Details, Searching, the Batch Details Report and the exports.
 - "Number of Mixers Used" N shows the first N of Mixer-1, Mixer-2, Roymix Mixer. The form
   keeps all three while editing; only the first N are validated and saved.
 - Cycle changes: entering "How Many Times It Changed" generates that many entries, each
